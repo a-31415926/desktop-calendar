@@ -1,5 +1,6 @@
 import React, { useState, type CSSProperties } from 'react';
 import { type WeatherData } from '../../weather/model.ts';
+import {currentRain} from '../../weather/currentRain.ts';
 import {selectedForecast} from '../../weather/selectedForecast.ts';
 import {CalendarWeatherContext} from '../../weather/CalendarWeatherContext.ts';
 import '../../utils/calendar/setupDayjsCalendar.ts';
@@ -67,11 +68,14 @@ const CalendarView: React.FC<CalendarViewProps> = ({
     showCloseButton,
     style,
   });
-  const weatherScene=selectedForecast(weather,model.headerProps.selectedDate.format('YYYY-MM-DD')).scene;
+  const [clock,setClock]=useState(Date.now);
+  const weatherState=React.useMemo(()=>({data:weather,clock,rainNow:currentRain(weather,clock)}),[weather,clock]);
+  const selected=selectedForecast(weather,model.headerProps.selectedDate.format('YYYY-MM-DD'),clock,weatherState.rainNow);
+  const weatherScene=selected.scene;
 
   return (
     <CalendarViewProvider value={model}>
-      <CalendarWeatherContext.Provider value={weather}>
+      <CalendarWeatherContext.Provider value={weatherState}>
       <div {...model.rootProps} data-calendar-shell data-calendar-size={size} data-calendar-layout="wide" data-weather-scene={weatherScene}>
         <div className="calendar-weather-atmosphere" aria-hidden="true">
           <div className="weather-atmosphere-layer weather-atmosphere-layer-a" />
@@ -81,7 +85,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
         <header className="calendar-wide-header"><CalendarHeader /></header>
         <div className="calendar-wide-columns">
           <aside className="calendar-wide-weather" aria-label="天气与出行参考">
-            <CalendarWeather selectedDate={model.headerProps.selectedDate} onReturnToday={model.navProps.onGoToToday} onData={setWeather}>{null}</CalendarWeather>
+            <CalendarWeather selectedDate={model.headerProps.selectedDate} selected={selected} data={weather} setData={setWeather} clock={clock} setClock={setClock}>{null}</CalendarWeather>
           </aside>
           <main className="calendar-wide-calendar" aria-label="月历和今日宜忌">
             <CalendarMonthNav />

@@ -15,7 +15,7 @@ assert.equal(panelDetails(d,'2026-10-20',now).sun,null);
 test('short-term rain never turns missing, stale or malformed measurements into dry weather',()=>{
  const d=fixture();assert.match(panelDetails(d,day,now).rain,/暂无可靠数据/);
  d.minutelyFetchedAt=now/1000;d.minutely={updateTime:new Date(now).toISOString(),minutely:[{fxTime:new Date(now+300000).toISOString(),precip:'0'}]};
- assert.match(panelDetails(d,day,now).rain,/预计无降水/);
+ assert.match(panelDetails(d,day,now).rain,/数据不足/);
  d.minutely.minutely[0].precip='';assert.match(panelDetails(d,day,now).rain,/数据不完整/);
  d.minutely.minutely[0].precip='1';assert.match(panelDetails(d,day,now).rain,/附近可能有降水/);
  d.rainError='失败';assert.match(panelDetails(d,day,now).rain,/暂无可靠数据/);
@@ -34,4 +34,21 @@ test('short-term rain uses absolute timestamps instead of a cached relative summ
  assert.match(p.rain,/预计 11:00 起有降水/);assert.doesNotMatch(p.rain,/85分钟/);assert.match(p.rainNote,/与小时预报有差异/);
  d.forecast.hourly.precipitation_probability.fill(40);assert.doesNotMatch(panelDetails(d,day,now).rainNote,/有差异/);
  d.forecast.hourly.precipitation_probability.fill(null);assert.doesNotMatch(panelDetails(d,day,now).rainNote,/有差异/);
+});
+
+test('dry forecast requires continuous five-minute coverage from now through two hours', () => {
+  const d = fixture();
+  const points = Array.from({ length: 24 }, (_, i) => ({
+    fxTime: new Date(now + i * 300000).toISOString(), precip: '0', type: 'rain',
+  }));
+  d.minutelyFetchedAt = now / 1000;
+  d.minutely = { updateTime: new Date(now).toISOString(), minutely: [...points].reverse() };
+  assert.match(panelDetails(d, day, now).rain, /未来两小时预计无降水/);
+  for (const gap of [0, 11, 23]) {
+    d.minutely.minutely = points.filter((_, i) => i !== gap).concat(points[1]);
+    assert.doesNotMatch(panelDetails(d, day, now).rain, /两小时预计无降水/);
+  }
+  d.minutely.minutely = [...points, { ...points[5], precip: '1' }, { ...points[7], precip: '' }];
+  assert.equal(panelDetails(d, day, now).wetRain, true);
+  assert.match(panelDetails(d, day, now).rain, /10:25/);
 });

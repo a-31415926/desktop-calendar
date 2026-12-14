@@ -3,7 +3,7 @@ use super::{fresh, get_json, now, Location, Settings};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-#[derive(Clone, Default, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(super) struct Entry {
     pub value: Option<Value>,
@@ -11,7 +11,7 @@ pub(super) struct Entry {
     attempt: u64,
     pub error: Option<String>,
 }
-#[derive(Clone, Default, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(super) struct Extras {
     pub air: Entry,
@@ -56,9 +56,9 @@ impl Extras {
                 &mut self.indices,
             ),
         ];
-        for (kind, path, ttl, entry) in jobs {
+        let [air, alerts, indices] = jobs.map(|(kind, path, ttl, entry)| async move {
             if fresh(entry.attempt, 60) || (!force && fresh(entry.fetched_at, ttl)) {
-                continue;
+                return;
             }
             entry.attempt = now();
             match get_json(
@@ -76,7 +76,8 @@ impl Extras {
                 Ok(_) => entry.error = Some("接口未返回有效数据，请检查服务权限与位置".into()),
                 Err(e) => entry.error = Some(e),
             }
-        }
+        });
+        tokio::join!(air, alerts, indices);
     }
 }
 #[cfg(test)]

@@ -120,7 +120,9 @@ pub async fn show_calendar(state: State<'_, AppState>) -> Result<(), String> {
 /// * `state` - 注入的应用状态
 #[tauri::command]
 pub async fn popup_ready(state: State<'_, AppState>) -> Result<(), String> {
-    with_window_manager(&state, false, |wm| wm.on_popup_ready().map_err(|error| error.to_string()))
+    let mut guard = state.window_manager.lock().map_err(|_| "日历窗口管理器暂不可用")?;
+    let manager = guard.as_mut().ok_or("日历窗口尚未初始化")?;
+    manager.on_popup_ready().map_err(|error| error.to_string())
 }
 
 /// 隐藏日历窗口。

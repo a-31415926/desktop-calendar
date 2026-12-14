@@ -1,33 +1,43 @@
 import type { Dayjs } from 'dayjs';
 import { getCalendarHoliday } from '../../utils/calendar/calendarHolidays.ts';
 
-/** 距离下一个「非工作日」法定节假日的展示文案所需字段 */
-export type HolidayCountdownInfo = {
-  name: string;
-  date: string;
-  days: number;
-};
+export type HolidayCountdownInfo =
+  | { name: string; date: string; days: number }
+  | { name: string; day: number; total: number; makeup?: string };
 
-/**
- * 从今天起向后最多扫一年，找到下一个休假日并计算剩余天数（用于页脚倒计时）。
- * `today` 为占位 `dayjs(0)`（后端时间未到）时不展示倒计时。
- * 若**当天**已是休假日（剩余 0 天），则跳过该日，继续找之后的下一个休假日。
- */
-export function useHolidayCountdown(today: Dayjs): HolidayCountdownInfo | null {
-  if (today.valueOf() === 0) {
-    return null;
+/** Use the selected date for an ongoing holiday. Only today gets a countdown. */
+export function useHolidayCountdown(today: Dayjs, selected = today): HolidayCountdownInfo | null {
+  if (!today.valueOf() || !selected.valueOf()) return null;
+  const date = selected.startOf('day');
+  const holiday = getCalendarHoliday(date);
+  if (holiday?.kind === 'rest') {
+    const sameBreak = (offset: number) => {
+      const other = getCalendarHoliday(date.add(offset, 'day'));
+      return other?.kind === 'rest' && other.name === holiday.name;
+    };
+    let before = 0;
+    let after = 0;
+    while (sameBreak(-before - 1)) before++;
+    while (sameBreak(after + 1)) after++;
+    const progress: HolidayCountdownInfo = {
+      name: holiday.name, day: before + 1, total: before + 1 + after,
+    };
+    for (let offset = 1; offset <= 7; offset++) {
+      const next = date.add(after + offset, 'day');
+      const adjustment = getCalendarHoliday(next);
+      if (adjustment?.kind === 'work' && adjustment.name === holiday.name) {
+        progress.makeup = next.format('M月D日');
+        break;
+      }
+    }
+    return progress;
   }
-  const startOf = today.startOf('day');
-  const maxSearchDays = 365;
-  for (let i = 1; i < maxSearchDays; i++) {
-    const date = startOf.add(i, 'day');
-    const holiday = getCalendarHoliday(date);
-    if (holiday && holiday.kind !== 'work') {
-      return {
-        name: holiday.name,
-        date: date.format('YYYY年M月D日'),
-        days: i,
-      };
+  if (!date.isSame(today, 'day')) return null;
+  for (let days = 1; days <= 365; days++) {
+    const next = date.add(days, 'day');
+    const upcoming = getCalendarHoliday(next);
+    if (upcoming?.kind === 'rest') {
+      return { name: upcoming.name, date: next.format('YYYY年M月D日'), days };
     }
   }
   return null;

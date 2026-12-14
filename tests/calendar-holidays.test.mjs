@@ -69,3 +69,16 @@ test('countdown crosses the year boundary and skips makeup workdays', () => {
   });
   assert.equal(useHolidayCountdown(dayjs(0)), null);
 });
+
+test('the selected holiday shows progress and the next makeup day instead of counting down to itself', () => {
+  const today = dayjs('2027-02-06');
+  assert.deepEqual(useHolidayCountdown(today), {
+    name: '春节', day: 2, total: 9, makeup: '2月14日',
+  });
+  assert.equal(useHolidayCountdown(today, dayjs('2027-02-13')).day, 9);
+  assert.equal(useHolidayCountdown(today, dayjs('2027-02-14')), null);
+  assert.equal(useHolidayCountdown(today, dayjs('2027-02-04')), null);
+  assert.equal(useHolidayCountdown(dayjs('2027-01-03')).total, 3);
+  assert.equal(useHolidayCountdown(dayjs('2027-10-07')).makeup, '10月9日');
+  assert.equal(useHolidayCountdown(dayjs('2027-06-09')).total, 1);
+});

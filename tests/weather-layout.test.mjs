@@ -59,7 +59,9 @@ test('one weather data owner shares current weather with the date-aware calendar
   assert.doesNotMatch(hero, /weather_fetch|weather_settings/);
   assert.doesNotMatch(view, /className="cw-now"/);
   assert.match(hero, /selectedDate\.format\('YYYY-MM-DD'\)/);
-  assert.match(hero, /time\.findIndex/);
+  assert.match(hero, /index:dayIndex\}=selected/);
+  assert.match(grid, /weather\.rainNow/);
+  assert.match(calendarView, /clock,weatherState\.rainNow/);
   assert.match(hero, /current\.is_day === 0/);
   assert.match(hero, /localMinutes\(daily\?\.sunrise\[dayIndex\]\)/);
   for (const token of ['wh-scene-sun', 'wh-scene-rain', 'wh-scene-snow', 'wh-scene-storm', 'wh-rain-fall', 'wh-snow-fall', 'wh-sun-breathe', 'wh-moon-glow', 'wh-cloud-drift']) {

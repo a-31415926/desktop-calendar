@@ -4,7 +4,9 @@ export interface Settings { locations: Place[]; selected: number; host: string; 
 export interface SettingsResponse { settings: Settings; hasKey: boolean }
 export interface Forecast {
   attributions?: string[];
-  current: { wind_direction?: number | null; wind_scale?: number | null; uv_index?: number | null; time: string; temperature_2m: number | null; apparent_temperature: number | null; relative_humidity_2m: number | null; weather_code: number; wind_speed_10m: number | null; is_day: number };
+  sectionErrors?: Partial<Record<"current"|"hourly"|"daily",string>>;
+  fetchedAt?: Partial<Record<"current"|"hourly"|"daily",number>>;
+  current: null | { wind_direction?: number | null; wind_scale?: number | null; uv_index?: number | null; time: string; temperature_2m: number | null; apparent_temperature: number | null; relative_humidity_2m: number | null; weather_code: number; wind_speed_10m: number | null; is_day: number };
   hourly: { uv_index?: (number | null)[]; time: string[]; temperature_2m: (number | null)[]; precipitation_probability: (number | null)[]; precipitation: (number | null)[]; weather_code: number[] };
   daily: { wind_speed_10m_max?: (number | null)[]; uv_index_max?: (number | null)[]; time: string[]; weather_code: number[]; temperature_2m_max: (number | null)[]; temperature_2m_min: (number | null)[]; precipitation_probability_max: (number | null)[]; sunrise: string[]; sunset: string[] };
 }
@@ -57,9 +59,35 @@ export function ageLabel(time: number, now = Date.now()): string {
 }
 export function hourlyRows(f: Forecast | null, now = Date.now()) {
   if (!f) return [];
-  return f.hourly.time.map((time, i) => ({ time, temp: f.hourly.temperature_2m[i], probability: f.hourly.precipitation_probability[i], precip: f.hourly.precipitation[i], code: f.hourly.weather_code[i] })).filter(row => timestamp(row.time) >= now - 3600000).slice(0, 24);
+  return f.hourly.time.map((time, i) => ({ time, temp: f.hourly.temperature_2m[i], probability: f.hourly.precipitation_probability[i], precip: f.hourly.precipitation[i], code: f.hourly.weather_code[i] })).filter(row => timestamp(row.time) > now - 3600000).slice(0, 24);
 }
-export function futureRain(rain: Rain | null, now = Date.now()) { return (rain?.minutely ?? []).filter(p => timestamp(p.fxTime) >= now - 5 * 60000 && timestamp(p.fxTime) <= now + 2 * 3600000); }
+export const rainInterval = 5 * 60000;
+export function rainAmount(point: Rain['minutely'][number]) {
+  const amount = Number(point.precip);
+  return point.precip != null && String(point.precip).trim() && Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
+export function futureRain(rain: Rain | null, now = Date.now()) {
+  const byTime = new Map<number, Rain['minutely'][number]>();
+  for (const point of rain?.minutely ?? []) {
+    const t = timestamp(point.fxTime);
+    if (!Number.isFinite(t) || t <= now - rainInterval || t > now + 2 * 3600000) continue;
+    const prev = byTime.get(t);
+    if (!prev || (rainAmount(point) ?? -1) > (rainAmount(prev) ?? -1)) byTime.set(t, point);
+  }
+  return [...byTime.values()].sort((a, b) => timestamp(a.fxTime) - timestamp(b.fxTime));
+}
+
+// Each sample covers the next five minutes. Duplicates cannot fill a gap.
+export function coversTwoHours(points: Rain['minutely'], now: number) {
+  let end = now;
+  for (const point of points) {
+    const start = timestamp(point.fxTime);
+    if (start > end || rainAmount(point) == null) return false;
+    end = start + rainInterval;
+    if (end >= now + 2 * 3600000) return true;
+  }
+  return false;
+}
 export function rainIsFresh(data: WeatherData | null, now = Date.now()): boolean {
   return !!data?.minutely && now - data.minutelyFetchedAt * 1000 >= -60000 && now - timestamp(data.minutely.updateTime) >= -60000 && !data.rainError && now - data.minutelyFetchedAt * 1000 < 15 * 60000 && now - timestamp(data.minutely.updateTime) < 20 * 60000 && futureRain(data.minutely, now).length > 0;
 }
@@ -70,7 +98,7 @@ export function dateKey(now = Date.now()): string {
 }
 export function selectedHours(f: Forecast | null, selected: string, now = Date.now(), limit=6) {
   if (!f || selected < dateKey(now)) return [];
-  const cutoff = selected === dateKey(now) ? now - 3600000 : timestamp(selected);
+  const cutoff = selected === dateKey(now) ? now - 3600000 + 1 : timestamp(selected);
   return f.hourly.time.map((time, i) => ({time, uv:f.hourly.uv_index?.[i]??null, temp: f.hourly.temperature_2m[i], probability: f.hourly.precipitation_probability[i], precip: f.hourly.precipitation[i], code: f.hourly.weather_code[i]}))
     .filter(h => timestamp(h.time) >= cutoff && (selected === dateKey(now) || dateKey(timestamp(h.time)) === selected)).slice(0, limit);
 }

@@ -40,3 +40,31 @@ export function popupTransitions(effects:Effects) {
   };
 }
 
+
+// A successful ready notification can consume a pending click. Never send it
+// twice just because reading the subsequent visibility snapshot failed.
+export async function syncPopupReady(
+  notify:()=>Promise<unknown>,
+  snapshot:()=>Promise<{epoch:number;visible:boolean}>,
+  cancelled:()=>boolean,
+  wait=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms)),
+) {
+  let notified=false;
+  for (const delay of [0,125,250,500,1000,2000]) {
+    if(delay)await wait(delay);
+    if(cancelled())return;
+    try {
+      if(!notified){
+        await notify();
+        notified=true;
+      }
+      if(cancelled())return;
+      const result=await snapshot();
+      if(!cancelled())return result;
+      return;
+    } catch (error) {
+      if(cancelled())return;
+      if(delay===2000)throw error;
+    }
+  }
+}

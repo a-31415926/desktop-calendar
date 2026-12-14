@@ -103,7 +103,7 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
 
-            // 单实例回调：如果尝试打开新实例，则聚焦现有窗口
+            if _args.iter().any(|arg| arg == "--autostart") { return; }
             app_runtime::main_window::focus_first_webview_window(app);
         }))
         .plugin(tauri_plugin_opener::init())

@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import {popupTransitions} from '../utils/popupTransitions.ts';
+import {popupTransitions,syncPopupReady} from '../utils/popupTransitions.ts';
 import CalendarView from '../components/calendar/CalendarView.tsx';
 import { WINDOW_RADIUS } from '../constants/window.ts';
 import { useWindowCornerMask } from '../hooks/useWindowCornerMask.ts';
@@ -30,7 +30,6 @@ const CONTENT_EXIT_MS = 83;
 const CONTENT_ENTER_DELAY_MS = 42;
 
 const PopupWindow = (): ReactElement => {
-  const readyCalled = useRef(false);
   const { data } = useConfigSync();
   const { isWindowsEffect: windowTransparency, macosEffect: windowEffect } = data;
   const [popupVisible, setPopupVisible] = useState(false);
@@ -124,7 +123,7 @@ const PopupWindow = (): ReactElement => {
   },[startExit]);
 
   useEffect(() => {
-    if (readyCalled.current) return;
+    let started=false;
 
     const appWindow = getCurrentWindow();
     let unlistenResize: (() => void) | undefined;
@@ -133,20 +132,25 @@ const PopupWindow = (): ReactElement => {
     let cancelled = false;
 
     const fireReady = (): void => {
-      if (cancelled || readyCalled.current) return;
-      readyCalled.current = true;
+      if (cancelled || started) return;
+      started=true;
       if (fallbackTimer !== undefined) {
         clearTimeout(fallbackTimer);
         fallbackTimer = undefined;
       }
       unlistenResize?.();
       resizeObserver?.disconnect();
-      void invoke('popup_ready').then(()=>invoke<{epoch:number;visible:boolean}>('popup_snapshot'))
-        .then(snapshot=>{if(snapshot.visible&&transition.current!.current()===0)startEnter(snapshot.epoch);}).catch(console.error);
+      void syncPopupReady(
+        ()=>invoke('popup_ready'),
+        ()=>invoke<{epoch:number;visible:boolean}>('popup_snapshot'),
+        ()=>cancelled,
+      ).then(snapshot=>{
+        if(!cancelled&&snapshot?.visible&&transition.current!.current()===0)startEnter(snapshot.epoch);
+      }).catch(console.error);
     };
 
     const tryFireWhenSized = async (): Promise<void> => {
-      if (cancelled || readyCalled.current) return;
+      if (cancelled || started) return;
       try {
         const size = await appWindow.innerSize();
         if (size.width > 0 && size.height > 100) {
@@ -162,7 +166,7 @@ const PopupWindow = (): ReactElement => {
         unlistenResize = await appWindow.onResized(() => {
           void tryFireWhenSized();
         });
-        if (cancelled) {
+        if (cancelled || started) {
           unlistenResize();
         }
       } catch {

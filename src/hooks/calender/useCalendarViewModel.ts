@@ -231,7 +231,7 @@ export function useCalendarViewModel({
   };
 
   /** 最近的节假日倒计时信息。 */
-  const holidayCountdown = useHolidayCountdown(calendarToday);
+  const holidayCountdown = useHolidayCountdown(calendarToday, selectedDate);
 
   // 月网格：先算 42 个公历日，再为每格生成展示模型（农历、角标、tooltip）
   const monthCells = buildMonthCells(panelMonth);
@@ -338,6 +338,7 @@ export function useCalendarViewModel({
         hasYiJiSection,
         hasCountdownSection,
         selectedFestivals,
+        calendarToday,
         onFestivalClick: handleFestivalClick,
         selectedLunar,
         holidayCountdown,

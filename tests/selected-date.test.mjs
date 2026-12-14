@@ -16,3 +16,33 @@ test('past and beyond-range dates never borrow current weather or claim a foreca
 test('stale forecast can stay labeled as cached but cannot drive a live weather atmosphere',()=>{
  const view=selectedForecast({...data,forecastError:'offline'},'2026-10-21',now);assert.equal(view.scene,'neutral');assert.equal(view.high,24);
 });
+
+test('a nearby shower changes both the date cell and scene, then expires without changing the hourly forecast', async () => {
+  const { calendarDayWeather } = await import('../src/weather/calendarWeather.ts');
+  const d = structuredClone(data);
+  d.forecast.current.weather_code = 104;
+  d.minutelyFetchedAt = now/1000;
+  d.minutely = {updateTime: new Date(now).toISOString(), minutely: [
+    {fxTime: new Date(now - 120000).toISOString(), precip: '0.2', type: 'rain'},
+  ]};
+  const today = '2026-10-20';
+  assert.equal(calendarDayWeather(d, today, now).label, '附近可能有雨');
+  assert.equal(selectedForecast(d, today, now).scene, 'rain');
+  assert.equal(selectedForecast(d, today, now).hours[0].probability, 0);
+  assert.equal(selectedForecast(d, '2026-10-21', now).scene, 'sun');
+  assert.equal(selectedForecast(d, today, now + 180000).scene, 'cloud');
+  assert.equal(calendarDayWeather(d, today, now + 180000).label, '阴');
+});
+
+test('partial forecasts keep available sections without falling back to an invented current condition', () => {
+  const d=structuredClone(data);
+  d.forecast.current=null;
+  d.forecast.sectionErrors={current:'timeout'};
+  const today=selectedForecast(d,'2026-10-20',now);
+  assert.equal(today.available,false);
+  assert.equal(today.scene,'neutral');
+  assert.equal(today.hours[0].temp,26);
+  assert.equal(selectedForecast(d,'2026-10-21',now).scene,'sun');
+  const next=selectedForecast(data,'2026-10-20',now+3600000);
+  assert.equal(next.hours[0].time,'2026-10-20T16:00+08:00');
+});

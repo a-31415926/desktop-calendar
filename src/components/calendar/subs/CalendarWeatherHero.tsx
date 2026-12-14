@@ -1,20 +1,11 @@
 import type { Dayjs } from 'dayjs';
 import type { ReactNode } from 'react';
 import {
-  number, weatherCode, weatherIntensity, precipitationMotion,
+  number, probabilityLabel, weatherCode, weatherIntensity, precipitationMotion,
   type WeatherData,
 } from '../../../weather/model.ts';
 import './calendarWeatherHero.css';
-import {currentRain} from '../../../weather/currentRain.ts';
-
-
-function shanghaiDateKey(date: Date): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(date);
-  const part = (type: string) => parts.find(p => p.type === type)?.value ?? '';
-  return `${part('year')}-${part('month')}-${part('day')}`;
-}
+import type {selectedForecast} from '../../../weather/selectedForecast.ts';
 
 function localMinutes(value?: string): number | null {
   if (!value) return null;
@@ -31,26 +22,27 @@ function shanghaiMinutes(date: Date): number {
   return hour * 60 + minute;
 }
 
-interface CalendarWeatherHeroProps { selectedDate: Dayjs; children: ReactNode; data: WeatherData | null; clock: number; error: string; actions: ReactNode; stale: boolean }
+interface CalendarWeatherHeroProps { selected:ReturnType<typeof selectedForecast>; loading:boolean; selectedDate: Dayjs; children: ReactNode; data: WeatherData | null; clock: number; error: string; actions: ReactNode; stale: boolean }
 
-export default function CalendarWeatherHero({ selectedDate, children, data, clock, error, actions, stale }: CalendarWeatherHeroProps) {
+export default function CalendarWeatherHero({ selected, loading, selectedDate, children, data, clock, error, actions, stale }: CalendarWeatherHeroProps) {
   const selectedKey = selectedDate.format('YYYY-MM-DD');
-  const todayKey = shanghaiDateKey(new Date(clock));
-  const isToday = selectedKey === todayKey;
+  const {available,isToday,isPast,rainNow,high,low,probability,index:dayIndex}=selected;
   const daily = data?.forecast?.daily;
-  const dayIndex = daily?.time.findIndex(value => value === selectedKey) ?? -1;
-  const isPast = selectedKey < todayKey;
   const hasDayForecast = dayIndex >= 0 && !isPast;
   const current = data?.forecast?.current;
-  const available = isToday ? !!current : hasDayForecast;
-  const rainNow=isToday?currentRain(data,clock):null;
-  const code = isToday && current ? (rainNow?.active?rainNow.code:current.weather_code) : hasDayForecast ? (daily?.weather_code[dayIndex] ?? 3) : 3;
-  const [condition, scene] = weatherCode(code);
+  const code = selected.code ?? -1;
+  const condition = weatherCode(code)[0];
+  const scene = selected.scene;
   const intensity = weatherIntensity(code);
-  const high = hasDayForecast ? daily?.temperature_2m_max[dayIndex] : null;
-  const low = hasDayForecast ? daily?.temperature_2m_min[dayIndex] : null;
-  const currentTemp = isToday ? (current?.temperature_2m ?? null) : high;
-  const displayCondition = available ? (rainNow?.active?rainNow.label:condition) : isPast ? '历史天气暂不可用' : data?.forecast ? '暂无天气预报' : '待连接天气';
+  const currentTemp = isToday ? current?.temperature_2m : high;
+  const end = daily?.time.filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)).sort().pop();
+  const needsSetup = data?.provider==='qweather'&&!data.qweatherConfigured;
+  const failed = !!error || (isToday ? data?.forecast?.sectionErrors?.current : data?.forecast?.sectionErrors?.daily);
+  const displayCondition = available ? rainNow?.label??condition
+    : isPast ? '暂无历史天气' : loading ? '正在获取天气…' : needsSetup ? '待连接天气'
+    : failed ? '天气获取失败' : end && selectedKey>end ? '超出预报范围' : '暂无天气数据';
+  const emptyNote = isPast || loading ? '' : needsSetup ? '请在天气设置中配置和风天气'
+    : failed ? '请稍后刷新或检查天气设置' : end && selectedKey>end ? `预报已更新至 ${Number(end.slice(5,7))}月${Number(end.slice(8))}日` : '';
 
   // Only today's weather uses the real current daylight state.
   // A selected future date represents its daily (daytime) forecast; do not
@@ -81,7 +73,7 @@ export default function CalendarWeatherHero({ selectedDate, children, data, cloc
       className={`calendar-weather-hero wh-scene-${scene} ${night ? 'wh-night' : 'wh-day'} wh-intensity-${intensity}${[300,301,350,351].includes(code)?' wh-showers':''}`}
       aria-label={`${selectedDate.format('M月D日')}天气：${displayCondition}`}
     >
-      <div className="wh-atmosphere" key={`${selectedKey}-${scene}-${night}-${intensity}`} aria-hidden="true">
+      {available && scene!=="neutral" && <div className="wh-atmosphere" key={`${selectedKey}-${scene}-${night}-${intensity}`} aria-hidden="true">
         <div className="wh-sky-glow" />
         {sunny && !night && <div className="wh-sun" />}
         {night && <><div className="wh-moon" /><i className="wh-star wh-star-a" /><i className="wh-star wh-star-b" /><i className="wh-star wh-star-c" /><i className="wh-star wh-star-d" /></>}
@@ -103,7 +95,7 @@ export default function CalendarWeatherHero({ selectedDate, children, data, cloc
           </div>
         )}
         {scene === 'storm' && available && <div className="wh-lightning" />}
-      </div>
+      </div>}
       <div className="wh-header-slot">{children}</div>
       <div className="wh-content" key={`${selectedKey}-${scene}-${night}`}>
         <div className="wh-eyebrow">
@@ -112,15 +104,14 @@ export default function CalendarWeatherHero({ selectedDate, children, data, cloc
         </div>
         <div className="wh-primary">
           <strong>{displayCondition}</strong>
-          <span className="wh-temperature">{available ? number(currentTemp, '°') : '—°'}</span>
+          {available && currentTemp!=null && <span className="wh-temperature">{number(currentTemp, '°')}</span>}
           {!isToday && hasDayForecast && <span className="wh-temp-range">/ {number(low, '°')}</span>}
         </div>
         <div className="wh-meta">
-          {available
-            ? isToday
-              ? `体感 ${number(current?.apparent_temperature, '°')} · 最高 ${number(high, '°')} / 最低 ${number(low, '°')}`
-              : `最高 ${number(high, '°')} · 最低 ${number(low, '°')} · ${night ? '夜间' : '白天'}预报`
-            : error ? '请查看面板提示或打开天气设置' : isPast ? '当前数据源未提供所选日期的历史天气' : data?.forecast ? '所选日期超出当前预报范围' : '等待连接天气服务'}
+          {!available ? emptyNote : isToday
+            ? [current?.apparent_temperature!=null && '体感 '+number(current.apparent_temperature,'°'),
+               high!=null && low!=null && '最高 '+number(high,'°')+' / 最低 '+number(low,'°')].filter(Boolean).join(' · ')
+            : probability!=null ? (data?.provider==='qweather'?'昼夜最高降水概率 ':'当日降水概率 ')+probabilityLabel(probability) : '白天预报 · 最高 / 最低'}
         </div>
         {rainNow?.active&&<div className="wh-rain-source">{rainNow.source}</div>}
       </div>

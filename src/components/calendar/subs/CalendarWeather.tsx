@@ -9,8 +9,7 @@ import {
 } from '../../../weather/model.ts';
 import { localAir, extraIsFresh, chineseAirBand } from '../../../weather/extras.ts';
 import {weatherAttention,weatherDataIssues} from '../../../weather/calendarWeather.ts';
-import {selectedForecast} from '../../../weather/selectedForecast.ts';
-import {currentRain} from '../../../weather/currentRain.ts';
+import type {selectedForecast} from '../../../weather/selectedForecast.ts';
 import {panelDetails} from '../../../weather/panelDetails.ts';
 import {dayWeatherFacts,uvIndexLabel} from '../../../weather/dayWeatherFacts.ts';
 import {windFacts} from '../../../weather/windFacts.ts';
@@ -61,7 +60,16 @@ function WeatherGlyph({ code, size = 30, night = false, animated = false }: Weat
   );
 }
 
-export default function CalendarWeather({ selectedDate, children, onData, onReturnToday }: { selectedDate: Dayjs; children: ReactNode; onData?:(data:WeatherData|null)=>void; onReturnToday?:()=>void }) {
+interface CalendarWeatherProps {
+  selectedDate: Dayjs;
+  selected: ReturnType<typeof selectedForecast>;
+  children: ReactNode;
+  data: WeatherData|null;
+  setData: (data:WeatherData|null)=>void;
+  clock: number;
+  setClock: (now:number)=>void;
+}
+export default function CalendarWeather({ selectedDate, selected, children, data, setData, clock, setClock }: CalendarWeatherProps) {
   const root = useRef<HTMLElement | null>(null);
   const forecastStrip=useRef<HTMLDivElement|null>(null);
   const [hourStart,setHourStart]=useState(0);
@@ -70,9 +78,8 @@ export default function CalendarWeather({ selectedDate, children, onData, onRetu
   const currentSettings = useRef<Settings | null>(null);
   const lastRequest = useRef(0);
   const [config, setConfig] = useState<SettingsResponse | null>(null);
-  const [data, setData] = useState<WeatherData | null>(null);
-  useEffect(()=>{onData?.(data);},[data,onData]);
-  const [clock, setClock] = useState(Date.now());
+  const [saving,setSaving]=useState(false);
+  const savingRef=useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
@@ -81,27 +88,35 @@ export default function CalendarWeather({ selectedDate, children, onData, onRetu
   const [apiKey, setApiKey] = useState('');
 
   const retrieve = useCallback(async (settings: Settings, force = false) => {
+    if(savingRef.current)return;
     const request = ++lastRequest.current;
     setBusy(true);
     try {
       const result = await call<WeatherData>('weather_fetch', { index: settings.selected, force });
-      if (request === lastRequest.current) { setData(result); setError(''); }
+      if (request === lastRequest.current) { setClock(Date.now()); setData(result); setError(''); }
     } catch (e) {
       if (request === lastRequest.current) setError(String(e));
     } finally {
       if (request === lastRequest.current) setBusy(false);
     }
-  }, []);
+  }, [setData,setClock]);
 
   useEffect(() => {
     if (!isTauri()) return;
     let alive = true;
-    void call<SettingsResponse>('weather_settings').then(result => {
-      if (!alive) return;
+    const reloadSettings = () => {
+      if(savingRef.current)return;
+      const request=++lastRequest.current;
+      void call<SettingsResponse>('weather_settings').then(result => {
+      if (!alive||request!==lastRequest.current)return;
+      setData(null);
       currentSettings.current = result.settings;
       setConfig(result);
       void retrieve(result.settings);
-    }).catch(e => { if (alive) setError(String(e)); });
+      }).catch(e => { if (alive&&request===lastRequest.current) {setBusy(false);setError(String(e));} });
+    };
+    reloadSettings();
+    const settingsChanged=listen('weather-settings-changed',reloadSettings).catch(()=>()=>{});
 
     const timer = window.setInterval(() => {
       setClock(Date.now());
@@ -117,8 +132,9 @@ export default function CalendarWeather({ selectedDate, children, onData, onRetu
       lastRequest.current++;
       window.clearInterval(timer);
       void listening.then(stop => stop());
+      void settingsChanged.then(stop => stop());
     };
-  }, [retrieve]);
+  }, [retrieve,setClock]);
 
   useEffect(() => {
     if (!editing) return;
@@ -137,18 +153,24 @@ export default function CalendarWeather({ selectedDate, children, onData, onRetu
   }, [editing]);
 
   const save = async (settings: Settings, key?: string) => {
-    setBusy(true);
+    if(savingRef.current)return;
+    savingRef.current=true;
+    setSaving(true);
+    const request=++lastRequest.current;
+    setBusy(false);
     try {
       const result = await call<SettingsResponse>('weather_save_settings', { settings, apiKey: key ?? null });
+      if(request!==lastRequest.current)return;
       currentSettings.current = result.settings;
       setConfig(result);
       setDraft(result.settings);
       setApiKey(''); setClearKey(false);
       setEditing(false);
       setData(null);
-      await retrieve(result.settings, true);
+      savingRef.current=false;
+      void retrieve(result.settings, true);
     } catch (e) { setError(String(e)); }
-    finally { setBusy(false); }
+    finally { savingRef.current=false;setSaving(false); }
   };
   const openSettings = () => {
     if (!config) return;
@@ -168,24 +190,33 @@ export default function CalendarWeather({ selectedDate, children, onData, onRetu
     if (draft) void save(draft, clearKey ? '' : apiKey.trim() || undefined);
   };
 
-  const selected=selectedForecast(data,selectedDate.format('YYYY-MM-DD'),clock);
-  const hours=selected.hours;
-  const rainNow=selected.isToday?currentRain(data,clock):null;
+  const {hours,rainNow}=selected;
+  const inCurrentHour=(time:string)=>selected.isToday&&timestamp(time)<=clock&&timestamp(time)>clock-3600000;
+  const heading=hourStart>0&&hours[hourStart]
+    ? dateKey(timestamp(hours[hourStart].time)).slice(5).replace('-','/')+' '+timeLabel(hours[hourStart].time)+' 起'
+    : !selected.isToday ? selectedDate.format('M月D日')+'逐小时'
+    : hours.length>=6&&!inCurrentHour(hours[0].time)?'未来六小时':'逐小时预报';
   const details=panelDetails(data,selectedDate.format('YYYY-MM-DD'),clock);
   const facts=dayWeatherFacts(data,selectedDate.format('YYYY-MM-DD'),clock);
-  const wind=windFacts(facts?.wind,facts?.today?data?.forecast?.current.wind_scale:null,facts?.today?data?.forecast?.current.wind_direction:null);
+  const wind=windFacts(facts?.wind,facts?.today?data?.forecast?.current?.wind_scale:null,facts?.today?data?.forecast?.current?.wind_direction:null);
   const stale = !!data?.forecast && (!!data.forecastError || clock - data.forecastFetchedAt * 1000 > 45 * 60000);
   const provider = data?.provider ?? config?.settings.provider ?? 'qweather';
   const source = provider === 'qweather' ? '和风天气' : 'Open-Meteo · CC BY 4.0';
   const attention=selected.isToday?weatherAttention(data,clock):null;
   const dataIssues=weatherDataIssues(data,clock,selected.isToday);
+  const timestamps=data?.forecast?.fetchedAt;
+  const updated=timestamps ? [
+    timestamps.current && '实况 '+timeLabel(timestamps.current),
+    timestamps.hourly && '逐小时 '+timeLabel(timestamps.hourly),
+    timestamps.daily && '每日 '+timeLabel(timestamps.daily),
+  ].filter(Boolean).join(' · ') : '';
   const issue = error || data?.forecastError || data?.saveError;
 
   return (
     <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel aria-label="公司、宿舍和老家天气">
-      <CalendarWeatherHero selectedDate={selectedDate} data={data} clock={clock} error={issue || ''} stale={stale} actions={
+      <CalendarWeatherHero selected={selected} loading={busy&&!data} selectedDate={selectedDate} data={data} clock={clock} error={issue || ''} stale={stale} actions={
         <div className="cw-actions">
-          <label className="cw-place-picker"><EnvironmentOutlined/><select aria-label="天气地点" value={config?.settings.selected??0} disabled={!config||busy} onChange={event=>{if(config){setData(null);void save({...config.settings,selected:Number(event.target.value)});}}}>
+          <label className="cw-place-picker"><EnvironmentOutlined/><select aria-label="天气地点" value={config?.settings.selected??0} disabled={!config||saving} onChange={event=>{if(config){void save({...config.settings,selected:Number(event.target.value)});}}}>
             {config?config.settings.locations.map((place,index)=><option key={index} value={index}>{place.name}</option>):<option>地点</option>}
           </select></label>
         </div>
@@ -197,11 +228,11 @@ export default function CalendarWeather({ selectedDate, children, onData, onRetu
             <span>{attention.kind==='official'?'当前官方预警 · ':!selected.isToday?'今日提醒 · ':''}{attention.title}</span>
           </div>
         )}
-        {dataIssues.length>0 && (
-          <div className="cw-glance-status" role="status">数据状态 · {dataIssues[0]}</div>
+        {!selected.isPast && dataIssues.length>0 && (selected.available||hours.length>0) && (
+          <div className="cw-glance-status" role="status">数据状态 · {dataIssues.join(' · ')}</div>
         )}
-        {selected.isToday&&<div className="cw-rain-block" data-rain-wet={details.wetRain}><p className="cw-rain-summary">{rainNow?.active?'出门带伞，留意路面湿滑':details.rain}</p>{(rainNow?.conflict||details.rainNote)&&<p className="cw-rain-note">{rainNow?.conflict?'实时接口报'+weatherCode(data!.forecast!.current.weather_code)[0]+'，与短时降雨预报有差异':details.rainNote}</p>}</div>}
-        {selected.isToday && provider==='qweather' && (() => {
+        {selected.isToday&&data?.qweatherConfigured&&<div className="cw-rain-block" data-rain-wet={details.wetRain}><p className="cw-rain-summary">{rainNow?.active?'出门带伞，留意路面湿滑':details.rain}</p>{(rainNow?.conflict||details.rainNote)&&<p className="cw-rain-note">{rainNow?.conflict?'实况为'+weatherCode(data!.forecast!.current!.weather_code)[0]+' · 附近短时预报有雨':details.rainNote}</p>}</div>}
+        {selected.isToday && data?.qweatherConfigured && provider==='qweather' && (() => {
           const air=localAir(data?.extras?.air);
           const fresh=extraIsFresh(data?.extras?.air,clock,60*60000);
           const band=chineseAirBand(air);
@@ -224,31 +255,24 @@ export default function CalendarWeather({ selectedDate, children, onData, onRetu
             {wind.level!=null&&<p className="cw-wind-advice">{wind.advice}</p>}
           </div>}
         </div>}
-        <div className="cw-glance-forecast">
-          <div className="cw-glance-heading"><span>{selected.isToday?(hourStart>0&&hours[hourStart]?`${dateKey(timestamp(hours[hourStart].time)).slice(5).replace('-','/')} ${timeLabel(hours[hourStart].time)} 起`:'未来六小时'):hours.length?`${selectedDate.format('M月D日')}逐小时`:'所选日期天气'}</span>{!selected.isToday&&onReturnToday?<button type="button" className="cw-return-today" onClick={onReturnToday}>回到今天</button>:<span className="cw-hour-controls">{stale?'旧预报':null}<button type="button" aria-label="前六小时" onClick={()=>forecastStrip.current?.scrollBy({left:-forecastStrip.current.clientWidth,behavior:'smooth'})}>‹</button><button type="button" aria-label="后六小时" onClick={()=>forecastStrip.current?.scrollBy({left:forecastStrip.current.clientWidth,behavior:'smooth'})}>后续 ›</button></span>}</div>
-          {hours.length>0?<div className="cw-glance-hours" ref={forecastStrip} onScroll={event=>setHourStart(Math.max(0,Math.round(event.currentTarget.scrollLeft/(event.currentTarget.clientWidth/6))))} tabIndex={0} aria-label="逐小时天气，横向滚动查看后续时段">
+        {hours.length>0?<div className="cw-glance-forecast" title={timestamps?.hourly?"逐小时预报 · "+timeLabel(timestamps.hourly)+" 获取":undefined}>
+          <div className="cw-glance-heading"><span>{heading}</span><span className="cw-hour-controls">{stale?'旧预报':null}<button type="button" aria-label="前六小时" onClick={()=>forecastStrip.current?.scrollBy({left:-forecastStrip.current.clientWidth,behavior:'smooth'})}>‹</button><button type="button" aria-label="后六小时" onClick={()=>forecastStrip.current?.scrollBy({left:forecastStrip.current.clientWidth,behavior:'smooth'})}>后续 ›</button></span></div>
+          <div className="cw-glance-hours" ref={forecastStrip} onScroll={event=>setHourStart(Math.max(0,Math.round(event.currentTarget.scrollLeft/(event.currentTarget.clientWidth/6))))} tabIndex={0} aria-label="逐小时天气，横向滚动查看后续时段">
             {hours.map(h=>(
               <div className="cw-glance-hour" key={h.time}>
-                <span>{timeLabel(h.time)}</span>
+                <span>{inCurrentHour(h.time)?"本小时":timeLabel(h.time)}</span>
                 <WeatherGlyph code={h.code} size={23}/>
                 <strong>{number(h.temp,'°')}</strong>
-                {h.probability!=null && <small>雨 {probabilityLabel(h.probability)}</small>}
+                {h.probability!=null && <small title="降水概率" aria-label={"降水概率 "+probabilityLabel(h.probability)}>{probabilityLabel(h.probability)}</small>}
               </div>
             ))}
-          </div>:<div className="cw-selected-summary" aria-label="所选日期日预报摘要">
-            {!selected.isPast&&selected.available&&<>
-              <div className="cw-summary-temperatures"><div><span>最高气温</span><strong>{number(selected.high,'°')}</strong></div><div><span>最低气温</span><strong>{number(selected.low,'°')}</strong></div></div>
-              {selected.probability!=null&&<div className="cw-summary-rain"><span>当日降水概率</span><strong>{probabilityLabel(selected.probability)}</strong></div>}
-            </>}
-            <p className="cw-glance-empty">{!data&&busy?'正在获取天气…':selected.empty}</p>
-          </div>}
-        </div>
+          </div>
+        </div>:selected.available&&!data?.forecast?.sectionErrors?.hourly&&<p className="cw-glance-empty">{selected.empty}</p>}
         {details.sun&&<div className="cw-sun-times"><span>日出 <strong>{details.sun.rise}</strong></span><span>日落 <strong>{details.sun.set}</strong></span></div>}
         <div className="cw-glance-bottom">
-          <span>{source} · 请求于 {ageLabel(data?.forecastFetchedAt ?? 0,clock)}</span>
-          <button type="button" onClick={()=>{if(config)void retrieve(config.settings,true)}} disabled={busy||!config} aria-label="刷新天气" title="刷新天气"><ReloadOutlined/></button>
+          <span title={updated?'获取时间 · '+updated:undefined}>{source} · {ageLabel(data?.forecastFetchedAt ?? 0,clock)}</span>
+          <button type="button" onClick={()=>{if(config)void retrieve(config.settings,true)}} disabled={busy||saving||!config} aria-label="刷新天气" title="刷新天气"><ReloadOutlined/></button>
         </div>
-        {issue && !data && <div className="cw-glance-status cw-glance-error" role="status">天气数据不可用</div>}
       </div>
       {editing && draft && (
         <div className="cw-settings-overlay" role="dialog" aria-label="天气设置">
@@ -276,7 +300,7 @@ export default function CalendarWeather({ selectedDate, children, onData, onRetu
             {config?.hasKey && <label className="cw-clear-key"><input type="checkbox" checked={clearKey} onChange={e => setClearKey(e.target.checked)}/>清除已保存凭证</label>}
             <p className="cw-helper">凭证仅用当前 Windows 账户加密保存在本机。留空保留原凭证。API Key 自 2027 年起可能受每日调用限制。</p>
             {error && <p className="cw-error">{error}</p>}
-            <button className="cw-save" type="submit" disabled={busy}>保存并刷新</button>
+            <button className="cw-save" type="submit" disabled={saving}>保存并刷新</button>
           </form>
         </div>
       )}

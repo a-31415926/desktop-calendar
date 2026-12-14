@@ -1,18 +1,22 @@
 import {dateKey, hourlyRows, number, rainIsFresh, futureRain, timestamp, timeLabel, weatherCode, type WeatherData} from './model.ts';
+import {currentRain} from './currentRain.ts';
 import {activeAlerts, extraIsFresh, localAir} from './extras.ts';
 
 export function forecastFresh(data:WeatherData|null,now=Date.now()) {
   const age=now-(data?.forecastFetchedAt??0)*1000;
   return !!data?.forecast && !data.forecastError && age>=-60000 && age<=45*60000;
 }
-export function calendarDayWeather(data:WeatherData|null,day:string,now=Date.now()) {
+export function calendarDayWeather(data:WeatherData|null,day:string,now=Date.now(),rainNow?:ReturnType<typeof currentRain>) {
   if(day<dateKey(now)||!forecastFresh(data,now))return null;
   const f=data!.forecast!, i=f.daily.time.indexOf(day);
   if(i<0)return null;
-  const code=day===dateKey(now)?f.current.weather_code:f.daily.weather_code[i];
+  const today=day===dateKey(now);
+  if(today&&!f.current)return null;
+  const current=today?(rainNow??currentRain(data,now)):null;
+  const code=current?.code??f.daily.weather_code[i];
   const high=f.daily.temperature_2m_max[i],low=f.daily.temperature_2m_min[i];
   if(!Number.isFinite(code)||weatherCode(code)[0]==='暂无数据'||high==null||low==null||!Number.isFinite(high)||!Number.isFinite(low))return null;
-  return {code,high,low,label:weatherCode(code)[0],probability:f.daily.precipitation_probability_max[i]};
+  return {code,high,low,label:current?.label??weatherCode(code)[0],probability:f.daily.precipitation_probability_max[i]};
 }
 // AQI >100: China AQI pollution category; 35°C: CMA high-temperature reference.
 // Rain 50% is an application display cutoff, not an official warning threshold.
@@ -48,7 +52,11 @@ export function weatherDataIssues(data:WeatherData|null,now=Date.now(),current=t
   if(data.forecastError)items.push('天气获取失败，已有数据仅供参考');
   else if(!data.forecast)items.push('天气数据暂缺');
   else if(!forecastFresh(data,now))items.push('天气数据已过期');
-  if(current && data.forecast && data.forecast.current.temperature_2m==null)items.push('当前温度暂缺');
+  const missing=data.forecast?.sectionErrors;
+  if(current && missing?.current)items.push('实况获取失败');
+  if(missing?.daily)items.push('每日预报获取失败');
+  if(missing?.hourly)items.push('逐小时预报获取失败');
+  if(current && data.forecast?.current && data.forecast.current.temperature_2m==null)items.push('当前温度暂缺');
   const ext=data.extras;
   if(current && data.provider==='qweather') {
     if(ext?.alerts.error)items.push('预警获取失败，无法确认预警状态');

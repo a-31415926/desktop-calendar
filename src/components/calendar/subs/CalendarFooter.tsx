@@ -14,6 +14,7 @@ export interface CalendarFooterProps {
   hasFestivalSection: boolean;
   hasYiJiSection: boolean;
   hasCountdownSection: boolean;
+  calendarToday: dayjs.Dayjs;
   selectedFestivals: string[];
   onFestivalClick: (name: string) => void;
   selectedLunar: Lunar;
@@ -29,81 +30,74 @@ function CalendarFooter(): ReactElement | null {
     hasFestivalSection,
     hasYiJiSection,
     hasCountdownSection,
+    calendarToday,
     selectedFestivals,
     onFestivalClick,
     selectedLunar,
     holidayCountdown,
   } = footerProps;
 
-  const showStatusCard = hasFestivalSection || hasCountdownSection;
   const selectedSolar = selectedLunar.getSolar();
   const selectedDate = dayjs(
     `${selectedSolar.getYear()}-${String(selectedSolar.getMonth()).padStart(2, '0')}-${String(selectedSolar.getDay()).padStart(2, '0')}`,
   ).startOf('day');
   const selectedHoliday = getCalendarHoliday(selectedDate);
-  const festivalAlreadyListed = selectedHoliday && selectedFestivals.some(
-    (festival) => festival.replace(/节$/, '') === selectedHoliday.name.replace(/节$/, ''),
-  );
-  const holidayLabel = selectedHoliday ? calendarHolidayLabel(selectedHoliday, !festivalAlreadyListed) : undefined;
-  const today = dayjs().startOf('day');
-  const relativeDays = selectedDate.diff(today, 'day');
-  const relativeLabel =
-    relativeDays === 0
-      ? '就是今天'
-      : relativeDays > 0
-        ? `${relativeDays} 天后`
-        : `${Math.abs(relativeDays)} 天前`;
+  const countdown = hasCountdownSection ? holidayCountdown : null;
+  const progress = countdown && 'day' in countdown ? countdown : null;
+  const festivals = hasFestivalSection ? selectedFestivals.filter(name =>
+    !progress || name.replace(/节$/, '') !== progress.name.replace(/节$/, ''),
+  ) : [];
+  const listed = festivals.some(name => name.replace(/节$/, '') === selectedHoliday?.name.replace(/节$/, ''));
+  const holidayLabel = hasFestivalSection && selectedHoliday && !progress
+    ? calendarHolidayLabel(selectedHoliday, !listed) : undefined;
+  const relativeDays = selectedDate.diff(calendarToday.startOf('day'), 'day');
+  const showRelative = relativeDays !== 0 && (hasFestivalSection || hasCountdownSection);
+  const showStatusCard = festivals.length > 0 || holidayLabel || showRelative || countdown;
 
   return (
     <div className={styles.footerInfo}>
       {showStatusCard && (
         <section className={styles.footerCard} data-date-status>
           <div className={styles.footerSectionTitle}>日期信息</div>
-          {hasFestivalSection && (
+          {(festivals.length > 0 || holidayLabel) && (
             <div className={styles.festivalSection}>
-              {selectedFestivals.length > 0 || holidayLabel ? (
-                <div className={styles.festivalList}>
-                  {selectedFestivals.map((name, index) => (
-                    <React.Fragment key={`${name}-${index}`}>
-                      <Tooltip title={`在百度百科中查看 ${name}`}>
-                        <button
-                          type="button"
-                          className={styles.festivalItem}
-                          onClick={() => onFestivalClick(name)}
-                        >
-                          {name}
-                        </button>
-                      </Tooltip>
-                      {(index < selectedFestivals.length - 1 || holidayLabel) && (
-                        <span className={styles.festivalSeparator}>·</span>
-                      )}
-                    </React.Fragment>
-                  ))}
-                  {holidayLabel && <span>{holidayLabel}</span>}
-                </div>
-              ) : (
-                <div className={styles.festivalEmpty}>当前无节假日</div>
-              )}
+              <div className={styles.festivalList}>
+                {festivals.map((name, index) => (
+                  <React.Fragment key={name}>
+                    <Tooltip title={`在百度百科中查看 ${name}`}>
+                      <button type="button" className={styles.festivalItem} onClick={() => onFestivalClick(name)}>
+                        {name}
+                      </button>
+                    </Tooltip>
+                    {(index < festivals.length - 1 || holidayLabel) && (
+                      <span className={styles.festivalSeparator}>·</span>
+                    )}
+                  </React.Fragment>
+                ))}
+                {holidayLabel && <span>{holidayLabel}</span>}
+              </div>
             </div>
           )}
-          {hasFestivalSection && <div className={styles.footerDivider} />}
-          <div className={styles.countdown}>
-            <ClockCircleOutlined className={styles.countdownIcon} />
-            <span>
-              距今天 <strong>{relativeLabel}</strong>
-            </span>
-          </div>
-          {hasCountdownSection && holidayCountdown && (
-            <div
-              className={styles.countdown}
-              title={`${holidayCountdown.date} · ${holidayCountdown.name}放假`}
-              data-holiday-countdown
-            >
-              <ClockCircleOutlined className={styles.countdownIcon} />
+          {progress && (
+            <div className={styles.countdown} data-holiday-progress>
               <span>
-                距{holidayCountdown.name}{' '}
-                <strong>{holidayCountdown.days} 天</strong>
+                {hasFestivalSection
+                  ? <button type="button" className={styles.festivalItem} onClick={() => onFestivalClick(progress.name)}>{progress.name}</button>
+                  : progress.name}
+                假期第 {progress.day} 天，共 {progress.total} 天
+                {progress.makeup && ` · ${progress.makeup}补班`}
               </span>
+            </div>
+          )}
+          {showRelative && (
+            <div className={styles.countdown} aria-label={`距今天 ${Math.abs(relativeDays)} 天`}>
+              <span>{Math.abs(relativeDays)} 天{relativeDays > 0 ? '后' : '前'}</span>
+            </div>
+          )}
+          {countdown && 'days' in countdown && (
+            <div className={styles.countdown} title={`${countdown.date} · ${countdown.name}放假`} data-holiday-countdown>
+              <ClockCircleOutlined className={styles.countdownIcon} />
+              <span>距{countdown.name} <strong>{countdown.days} 天</strong></span>
             </div>
           )}
         </section>
@@ -111,7 +105,7 @@ function CalendarFooter(): ReactElement | null {
 
       {hasYiJiSection && (
         <section className={styles.footerCard} data-yi-ji>
-          <div className={styles.footerSectionTitle}>今日宜忌</div>
+          <div className={styles.footerSectionTitle}>{relativeDays === 0 ? '今日宜忌' : '当日宜忌'}</div>
           <div className={styles.footerMain}>
             <div className={styles.yiJiContainer}>
               <div className={styles.yiJiItem}>

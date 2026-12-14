@@ -28,14 +28,14 @@ export function dayWeatherFacts(data:WeatherData|null,day:string,now=Date.now())
   const freshLife=extraIsFresh(indices,now,12*3600000);
   const raw=i>=0?finite(f?.daily.uv_index_max?.[i]):null;
   const uvMax=raw!=null&&raw>=0?raw:null;
-  const currentUv=finite(f?.current.uv_index);
+  const currentUv=finite(f?.current?.uv_index);
   const score=day===today?(currentUv!=null&&currentUv>=0?currentUv:null):uvMax;
   if(!f&& !uvLife)return null;
   if(day!==today&&i<0&&!uvLife)return null;
   const category=day===today?uvCategory(score):uvLife?.category&&freshLife?uvLife.category:uvCategory(score)??uvLife?.category??null;
   return {uv:score,uvMax,showUvMax:day===today&&uvMax!=null&&(score==null||uvMax!==score),uvStale:!forecastFresh(data,now),uvCategory:category,uvProtection:uvProtection(score),uvCached:!!category&&score==null&&!freshLife,
-    wind:finite(day===today?f?.current.wind_speed_10m:i>=0?f?.daily.wind_speed_10m_max?.[i]:null),
-    humidity:day===today?finite(f?.current.relative_humidity_2m):null,
+    wind:finite(day===today?f?.current?.wind_speed_10m:i>=0?f?.daily.wind_speed_10m_max?.[i]:null),
+    humidity:day===today?finite(f?.current?.relative_humidity_2m):null,
     today:day===today};
 }
 

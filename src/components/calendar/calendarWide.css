@@ -653,7 +653,7 @@
 .calendar-size-picker button {border:1px solid #c8d6e3;background:#f4f7fa;color:#34495d;border-radius:5px;min-width:47px;padding:5px 8px;font:inherit;cursor:pointer;}
 .calendar-size-picker button[aria-pressed="true"] {background:#176fb8;color:#fff;border-color:#176fb8;}
 [data-calendar-shell][data-calendar-layout="wide"] .calendar-wide-weather .calendar-weather-hero {height:124px;min-height:124px;flex-basis:124px;}
-[data-calendar-shell][data-calendar-layout="wide"] .cw-glance {gap:6px;padding:8px 13px;overflow:hidden;}
+[data-calendar-shell][data-calendar-layout="wide"] .cw-glance {gap:6px;padding:8px 13px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;}
 [data-calendar-layout="wide"] .cw-glance>* {flex-shrink:0;}
 [data-calendar-shell][data-calendar-layout="wide"] .cw-glance-alert {padding:5px 8px;line-height:17px;}
 [data-calendar-layout="wide"] .cw-glance-alert>div {min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
@@ -692,7 +692,7 @@
 .cw-rain-summary {font-size:11px;line-height:16px;margin:0;color:#355f7d;}
 [data-calendar-shell][data-calendar-layout="wide"] .cw-glance-hours {display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 10px)/6);grid-template-columns:none;gap:2px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:thin;padding-bottom:3px;}
 [data-calendar-shell][data-calendar-layout="wide"] .cw-glance-hour {scroll-snap-align:start;gap:3px;font-size:10px;}
-[data-calendar-shell][data-calendar-layout="wide"] .cw-glance-hour small {font-size:10px;}
+[data-calendar-shell][data-calendar-layout="wide"] .cw-glance-hour small {font-size:11px;}
 [data-calendar-shell][data-calendar-layout="wide"] .cw-glance-hour strong {font-size:14px;}
 .cw-sun-times {display:flex;justify-content:space-between;padding-top:4px;border-top:1px solid #71879d25;font-size:11px;color:var(--text-sec);line-height:18px;}
 .cw-sun-times strong {color:var(--text-main);font-weight:600;}
@@ -737,17 +737,9 @@
 [data-calendar-shell][data-calendar-layout="wide"] .cw-glance-hour {justify-content:space-evenly;}
 [data-calendar-shell][data-calendar-layout="wide"] .cw-glance-hour .cw-icon {flex:1 1 23px;min-height:23px;max-height:36px;width:36px;height:auto;}
 [data-calendar-shell][data-calendar-layout="wide"] .cw-glance-hour strong {font-size:16px;line-height:18px;}
-[data-calendar-shell][data-calendar-layout="wide"] .cw-glance-bottom {margin-top:0;}
+[data-calendar-shell][data-calendar-layout="wide"] .cw-glance-bottom {margin-top:auto;}
 [data-calendar-shell][data-calendar-layout="wide"] .cw-day-facts-future {grid-template-columns:repeat(2,minmax(0,1fr));}
-[data-calendar-shell][data-calendar-layout="wide"] .cw-selected-summary {width:100%;min-width:0;min-height:0;box-sizing:border-box;flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px;padding:4px 0;line-height:1.5;}
-.cw-selected-summary>* {flex:0 0 auto;}
-.cw-summary-temperatures {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
-.cw-summary-temperatures>div {display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px;border-radius:8px;background:#ffffff42;}
-.cw-summary-temperatures span,.cw-summary-rain>span {font-size:12px;color:var(--text-sec);}
-.cw-summary-temperatures strong {font-size:24px;font-weight:650;line-height:1.25;color:var(--text-main);}
-.cw-summary-rain {display:flex;align-items:center;justify-content:space-between;padding:0 8px;gap:10px;}
-.cw-summary-rain strong {font-size:18px;white-space:nowrap;color:var(--text-main);}
-[data-calendar-shell][data-calendar-layout="wide"] .cw-selected-summary .cw-glance-empty {width:100%;box-sizing:border-box;text-align:center;font-size:12px;line-height:1.6;margin:0;padding:3px 4px;white-space:normal;overflow-wrap:normal;}
+[data-calendar-shell][data-calendar-layout="wide"] .cw-glance-empty {width:100%;box-sizing:border-box;text-align:center;font-size:12px;line-height:1.6;margin:0;padding:3px 4px;white-space:normal;overflow-wrap:normal;}
 
 /* Two readable weather facts; humidity remains in the data model, outside the first screen. */
 [data-calendar-shell][data-calendar-layout="wide"] .cw-day-facts {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:3px 0;}
@@ -761,3 +753,5 @@
 .cw-day-facts .cw-uv-guidance,.cw-wind-observation,.cw-wind-advice {margin:2px 0 0;font-size:11px;line-height:16px;color:var(--text-sec);overflow-wrap:anywhere;}
 .cw-wind-advice {font-size:10px;}
 [data-calendar-shell][data-calendar-layout="wide"] .cw-glance-forecast {min-height:94px;}
+[data-calendar-shell][data-calendar-layout="wide"] .wh-primary>strong {max-width:100%;font-size:clamp(16px,2.35vw,20px);}
+[data-calendar-shell][data-calendar-layout="wide"] .wh-temperature {flex-shrink:0;}

@@ -21,7 +21,22 @@ pub fn configure_main_window(app_handle: &AppHandle) {
     }
 }
 
-#[cfg(desktop)]
+// A second launch must open the calendar through its normal visibility events.
+// Showing an arbitrary preloaded webview directly can leave its contents hidden.
+#[cfg(windows)]
+pub fn focus_first_webview_window(app_handle: &AppHandle) {
+    use crate::window_manager::shared::popup_manager::PopupManager;
+    let app = app_handle.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(state) = app.try_state::<crate::AppState>() else { return };
+        let Ok(mut guard) = state.window_manager.lock() else { return };
+        if let Some(manager) = guard.as_mut() {
+            let _ = manager.show_popup_near_clock();
+        }
+    });
+}
+
+#[cfg(all(desktop, not(windows)))]
 /// 聚焦并显示第一个可用的 Webview 窗口，用于单实例唤起场景。
 ///
 /// * `app_handle` - 应用程序句柄

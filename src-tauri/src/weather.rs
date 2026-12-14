@@ -5,13 +5,18 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
     path::PathBuf,
-    sync::atomic::{AtomicBool, Ordering},
+    sync::atomic::{AtomicBool, AtomicU64, Ordering},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 static PINNED: AtomicBool = AtomicBool::new(false);
 static WINDOW_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+// Serialize identical location requests, but never block settings or another
+// location while waiting for the network.
+static LOCATION_LOCKS: [tokio::sync::Mutex<()>; 5] =
+    [const { tokio::sync::Mutex::const_new(()) }; 5];
+static SETTINGS_REVISION: AtomicU64 = AtomicU64::new(0);
 static FETCH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -221,6 +226,7 @@ pub async fn weather_save_settings(
     settings.host =
         settings.host.trim().trim_start_matches("https://").trim_end_matches('/').to_lowercase();
     validate(&settings)?;
+    SETTINGS_REVISION.fetch_add(1, Ordering::Relaxed);
     let reset_cache = api_key.is_some();
     if let Some(key) = api_key {
         let key = key.trim();
@@ -250,7 +256,7 @@ pub async fn weather_save_settings(
     Ok(weather_settings(app))
 }
 
-#[derive(Clone, Default, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Cache {
     key: String,
@@ -290,27 +296,35 @@ async fn get_json(request: reqwest::RequestBuilder) -> Result<Value, String> {
     response.json().await.map_err(|_| "天气服务返回了无法识别的数据".into())
 }
 fn valid_forecast(v: &Value) -> bool {
-    v["current"]["temperature_2m"].is_number()
+    (v["current"]["temperature_2m"].is_number()
+        || (v["sectionErrors"]["current"].is_string()
+            && (v["fetchedAt"]["daily"].is_number() || v["fetchedAt"]["hourly"].is_number())))
         && v["hourly"]["time"].is_array()
         && v["daily"]["time"].is_array()
 }
+fn valid_rain_point(p: &Value) -> bool {
+    p["fxTime"].as_str().is_some()
+        && p["precip"].as_str().and_then(|n| n.parse::<f64>().ok())
+            .is_some_and(|n| n.is_finite() && n >= 0.0)
+}
+
 fn valid_rain(v: &Value) -> bool {
-    v["code"] == "200"
-        && v["minutely"].as_array().is_some_and(|a| {
-            !a.is_empty()
-                && a.iter().all(|p| {
-                    p["fxTime"].as_str().is_some()
-                        && p["precip"]
-                            .as_str()
-                            .and_then(|n| n.parse::<f64>().ok())
-                            .is_some_and(|n| n.is_finite() && n >= 0.0)
-                })
-        })
+    v["code"] == "200" && v["minutely"].as_array().is_some_and(|a| a.iter().any(valid_rain_point))
+}
+
+fn load_caches(app: &AppHandle) -> Vec<Cache> {
+    file(app, "weather-v14-cache.json")
+        .ok()
+        .and_then(|p| std::fs::read(p).ok())
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
 }
 
 #[tauri::command]
 pub async fn weather_fetch(app: AppHandle, index: usize, force: bool) -> Result<Value, String> {
-    let _guard = FETCH_LOCK.lock().await;
+    let _location = LOCATION_LOCKS.get(index).ok_or("地点不存在")?.lock().await;
+    let guard = FETCH_LOCK.lock().await;
+    let revision = SETTINGS_REVISION.load(Ordering::Relaxed);
     let settings = read_settings(&app);
     let location = settings.locations.get(index).ok_or("地点不存在")?;
     let key = format!("v14.6|{}|{}", settings.provider, cache_key(location, &settings.host));
@@ -321,117 +335,138 @@ pub async fn weather_fetch(app: AppHandle, index: usize, force: bool) -> Result<
             json!({"location": location, "forecast": null, "forecastFetchedAt": 0, "minutely": null, "minutelyFetchedAt": 0, "forecastError": secret.err().unwrap_or_else(|| "请在天气设置中填写和风 API Host 和 API Key".into()), "rainError": null, "saveError": null, "qweatherConfigured": false, "provider": "qweather"}),
         );
     }
-    let mut caches: Vec<Cache> = file(&app, "weather-v14-cache.json")
-        .ok()
-        .and_then(|p| std::fs::read(p).ok())
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default();
-    let mut cache = caches
-        .iter()
+    let mut cache = load_caches(&app)
+        .into_iter()
         .find(|c| c.key == key)
-        .cloned()
         .unwrap_or_else(|| Cache { key: key.clone(), ..Default::default() });
+    drop(guard);
+    let previous = cache.clone();
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(12))
         .redirect(reqwest::redirect::Policy::none())
         .user_agent("DesktopCalendar/1.1.8")
         .build()
         .map_err(|_| "无法初始化天气连接")?;
-    // V14.5 requests seven days. The shared V14 cache may still contain the
-    // previous three-day payload; refresh it rather than displaying only three days.
-    let old_short_forecast = cache
-        .forecast
-        .as_ref()
-        .and_then(|v| v["daily"]["time"].as_array())
-        .map_or(true, |days| days.len() < 7);
-    if !fresh(cache.forecast_attempt, 60)
-        && (force || old_short_forecast || !fresh(cache.forecast_fetched_at, 300))
-    {
-        cache.forecast_attempt = now();
-        let result = if settings.provider == "qweather" {
-            qweather::fetch(
-                &client,
-                &settings,
-                location,
-                secret.as_ref().map(String::as_str).unwrap_or(""),
-            )
-            .await
-        } else {
-            get_json(client.get("https://api.open-meteo.com/v1/forecast").query(&[
-            ("latitude", location.latitude.to_string()), ("longitude", location.longitude.to_string()),
-            ("current", "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day".into()),
-            ("hourly", "temperature_2m,precipitation_probability,precipitation,weather_code".into()),
-            ("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset".into()),
-            ("timezone", "Asia/Shanghai".into()), ("forecast_days", "7".into())
-        ])).await
-        };
-        match result {
-            Ok(v) if valid_forecast(&v) => {
-                cache.forecast = Some(v);
-                cache.forecast_fetched_at = now();
-                cache.forecast_error = None;
+    let forecast_job = async {
+        // V14.5 requests seven days. The shared V14 cache may still contain the
+        // previous three-day payload; refresh it rather than displaying only three days.
+        let old_short_forecast = cache
+            .forecast
+            .as_ref()
+            .and_then(|v| v["daily"]["time"].as_array())
+            .map_or(true, |days| days.len() < 7);
+        let incomplete = cache.forecast.as_ref().is_some_and(|v|
+            v["sectionErrors"].as_object().is_some_and(|errors| !errors.is_empty()));
+        if !fresh(cache.forecast_attempt, 60)
+            && (force || incomplete || old_short_forecast || !fresh(cache.forecast_fetched_at, 300))
+        {
+            cache.forecast_attempt = now();
+            let result = if settings.provider == "qweather" {
+                qweather::fetch(
+                    &client,
+                    &settings,
+                    location,
+                    secret.as_ref().map(String::as_str).unwrap_or(""),
+                )
+                .await
+            } else {
+                get_json(client.get("https://api.open-meteo.com/v1/forecast").query(&[
+                ("latitude", location.latitude.to_string()), ("longitude", location.longitude.to_string()),
+                ("current", "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day".into()),
+                ("hourly", "temperature_2m,precipitation_probability,precipitation,weather_code".into()),
+                ("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset".into()),
+                ("timezone", "Asia/Shanghai".into()), ("forecast_days", "7".into())
+            ])).await
+            };
+            match result {
+                Ok(v) if valid_forecast(&v) => {
+                    cache.forecast = Some(v);
+                    cache.forecast_fetched_at = now();
+                    cache.forecast_error = None;
+                }
+                Ok(_) => cache.forecast_error = Some("基础天气数据不完整".into()),
+                Err(e) => cache.forecast_error = Some(e),
             }
-            Ok(_) => cache.forecast_error = Some("基础天气数据不完整".into()),
-            Err(e) => cache.forecast_error = Some(e),
         }
-    }
-    if configured
-        && !fresh(cache.rain_attempt, 60)
-        && (force || !fresh(cache.minutely_fetched_at, 300))
-    {
-        cache.rain_attempt = now();
-        let result = get_json(
-            client
-                .get(format!("https://{}/v7/minutely/5m", settings.host))
-                .header("X-QW-Api-Key", secret.as_ref().unwrap())
-                .query(&[
-                    ("location", format!("{:.2},{:.2}", location.longitude, location.latitude)),
-                    ("lang", "zh".into()),
-                ]),
-        )
-        .await;
-        match result {
-            Ok(v) if valid_rain(&v) => {
-                cache.minutely = Some(v);
-                cache.minutely_fetched_at = now();
-                cache.rain_error = None;
-            }
-            Ok(v) => {
-                cache.rain_error = Some(format!(
-                    "短时降雨暂不可用（{}），请检查分钟级权限、额度及位置",
-                    v["code"].as_str().unwrap_or("数据不完整")
-                ))
-            }
-            Err(e) => cache.rain_error = Some(e),
-        }
-    }
-    if !configured {
-        cache.minutely = None;
-        cache.minutely_fetched_at = 0;
-        cache.rain_error = secret.as_ref().err().cloned();
-    }
-    if configured && settings.provider == "qweather" {
-        cache
-            .extras
-            .refresh(
-                &client,
-                &settings,
-                location,
-                secret.as_ref().map(String::as_str).unwrap_or(""),
-                force,
+    };
+    let rain_job = async {
+        if configured
+            && !fresh(cache.rain_attempt, 60)
+            && (force || !fresh(cache.minutely_fetched_at, 300))
+        {
+            cache.rain_attempt = now();
+            let result = get_json(
+                client
+                    .get(format!("https://{}/v7/minutely/5m", settings.host))
+                    .header("X-QW-Api-Key", secret.as_ref().unwrap())
+                    .query(&[
+                        ("location", format!("{:.2},{:.2}", location.longitude, location.latitude)),
+                        ("lang", "zh".into()),
+                    ]),
             )
             .await;
+            match result {
+                Ok(mut v) if valid_rain(&v) => {
+                    if let Some(points) = v["minutely"].as_array_mut() {
+                        points.retain(valid_rain_point);
+                    }
+                    cache.minutely = Some(v);
+                    cache.minutely_fetched_at = now();
+                    cache.rain_error = None;
+                }
+                Ok(v) => {
+                    cache.rain_error = Some(format!(
+                        "短时降雨暂不可用（{}），请检查分钟级权限、额度及位置",
+                        v["code"].as_str().unwrap_or("数据不完整")
+                    ))
+                }
+                Err(e) => cache.rain_error = Some(e),
+            }
+        }
+        if !configured {
+            cache.minutely = None;
+            cache.minutely_fetched_at = 0;
+            cache.rain_error = secret.as_ref().err().cloned();
+        }
+    };
+    let extras_job = async {
+        if configured && settings.provider == "qweather" {
+            cache
+                .extras
+                .refresh(
+                    &client,
+                    &settings,
+                    location,
+                    secret.as_ref().map(String::as_str).unwrap_or(""),
+                    force,
+                )
+                .await;
+        }
+    };
+    tokio::join!(forecast_job, rain_job, extras_job);
+
+    let _guard = FETCH_LOCK.lock().await;
+    if revision != SETTINGS_REVISION.load(Ordering::Relaxed) {
+        return Err("天气设置已更新，已忽略旧请求".into());
     }
-    caches.retain(|c| {
-        c.key != key
-            && settings.locations.iter().any(|l| {
-                format!("v14.6|{}|{}", settings.provider, cache_key(l, &settings.host)) == c.key
-            })
-    });
-    caches.push(cache.clone());
-    let save_error = write_json(&app, "weather-v14-cache.json", &caches).err();
+    let changed = previous != cache;
+    let save_error = if changed {
+        let mut caches = load_caches(&app);
+        caches.retain(|c| {
+            c.key != key
+                && settings.locations.iter().any(|l| {
+                    format!("v14.6|{}|{}", settings.provider, cache_key(l, &settings.host)) == c.key
+                })
+        });
+        caches.push(cache.clone());
+        write_json(&app, "weather-v14-cache.json", &caches).err()
+    } else {
+        None
+    };
     let result = json!({"location": location, "forecast": cache.forecast, "forecastFetchedAt": cache.forecast_fetched_at, "minutely": cache.minutely, "minutelyFetchedAt": cache.minutely_fetched_at, "forecastError": cache.forecast_error, "rainError": cache.rain_error, "saveError": save_error, "qweatherConfigured": configured, "provider": settings.provider, "extras": cache.extras});
-    let _ = app.emit("weather-data-changed", ());
+    if changed && save_error.is_none() {
+        let _ = app.emit("weather-data-changed", ());
+    }
     Ok(result)
 }
 
