@@ -1,5 +1,16 @@
 # 桌面日历续开发入口
 
+**V14.29 · 2026-12-15**　[当前分支](https://github.com/a-31415926/desktop-calendar/tree/feature/city-weather-v14-29) · [安装与换机](INSTALL-V14.29.md) · [发行版与校验值](https://github.com/a-31415926/desktop-calendar/releases/tag/v14.29) · [界面示例](README.md)
+
+本版以 V14.28 为基础，应用内部版本为 1.1.29。交付版本的准确提交号和构建编号见发行版附件 BUILD.txt。后续文档提交不改变安装包。
+
+- 天气场景与预报选取见 `src/weather/sky.ts`、`src/weather/selectedForecast.ts`，动态绘制见 `src/components/calendar/CitySky.tsx` 和 `cityRenderer.ts`。气温曲线会在缺失数据处断开。
+- 外观设置见 `src/hooks/calender/appearance.ts` 和 `src/components/calendar/subs/AppearanceSettings.tsx`。尺寸、文字、动画、主题分别保存在本机，沿用旧版尺寸设置。不要提交本地天气凭证或用户数据。
+- 开发环境使用 Node 22、pnpm 10。安装依赖后运行 `node --experimental-strip-types --test tests/*.test.mjs` 和 `pnpm build`。Windows 测试与 NSIS 打包流程见 `.github/workflows/build-holidays-v14-26.yml`。下一次发布请使用新的分支、文件名和版本标签，以免与已发布的版本冲突。
+- 回归时建议快速切换今天、雨天、预报范围外的日期，检查文字和窗口尺寸是否稳定。再试切换地点、断网恢复、字体调到 110%、隐藏和重新打开、静态和系统减少动画。跨设备安装后仍需分别验证系统开机启动及真实天气服务。
+
+## 以往审阅
+
 **V14.27 · 2026-12-14**　请先看 [代码与界面审阅及复现步骤](CONTINUE_V14_27.md)。当前开发分支为 `feature/holidays-v14-27`，应用版本 1.1.27。此次同步只更新审阅文档，改进建议尚未实施。
 
 ## 以往版本
