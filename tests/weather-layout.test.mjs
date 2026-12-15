@@ -37,7 +37,11 @@ test('weather ambience differs by condition and respects reduced-motion settings
     'cw-rain-sheet', 'cw-snow-sheet', 'cw-storm-flash',
   ]) assert.match(css, new RegExp(token));
   assert.match(css, /prefers-reduced-motion: reduce/);
-  assert.match(hero, /precipitationMotion/);
+  const canvas=readFileSync('src/components/calendar/CitySky.tsx','utf8');
+  assert.match(canvas, /prefers-reduced-motion: reduce/);
+  assert.match(canvas, /document.hidden/);
+  assert.match(canvas, /blendSky/);
+  assert.doesNotMatch(hero, /wh-copy-in|key=\{/);
 });
 
 test('the glance panel labels hourly rain probability and preserves source status', () => {
@@ -62,12 +66,9 @@ test('one weather data owner shares current weather with the date-aware calendar
   assert.match(hero, /index:dayIndex\}=selected/);
   assert.match(grid, /weather\.rainNow/);
   assert.match(calendarView, /clock,weatherState\.rainNow/);
-  assert.match(hero, /current\.is_day === 0/);
-  assert.match(hero, /localMinutes\(daily\?\.sunrise\[dayIndex\]\)/);
-  for (const token of ['wh-scene-sun', 'wh-scene-rain', 'wh-scene-snow', 'wh-scene-storm', 'wh-rain-fall', 'wh-snow-fall', 'wh-sun-breathe', 'wh-moon-glow', 'wh-cloud-drift']) {
-    assert.match(heroCss, new RegExp(token));
-  }
-  assert.match(heroCss, /prefers-reduced-motion: reduce/);
+  assert.match(calendarView, /<CitySky sky=/);
+  assert.match(heroCss, /canvas\.calendar-weather-atmosphere/);
+  assert.match(heroCss, /prefers-reduced-motion:reduce/);
   assert.match(weatherRust, /forecast_days", "7"/);
 });
 

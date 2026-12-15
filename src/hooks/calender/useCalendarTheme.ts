@@ -1,4 +1,6 @@
-import { useConfigSync } from '../../sync/configStore.ts';
+import { useEffect, useState } from 'react';
+import { resolveTheme } from './appearance.ts';
+import { setAppearance, useCalendarAppearance } from './useCalendarAppearance.ts';
 import type { CalendarTheme } from '../../sync/type/configTypes.ts';
 
 export interface UseCalendarThemeResult {
@@ -7,17 +9,23 @@ export interface UseCalendarThemeResult {
   isDark: boolean;
 }
 
-/**
- * 读取 / 切换日历窗口深浅色主题，并与全局配置同步。
- */
 export function useCalendarTheme(): UseCalendarThemeResult {
-  const { data: config, sync } = useConfigSync();
-  const theme = config.theme;
-
-  const toggleTheme = async (): Promise<void> => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    await sync('theme', newTheme);
+  const { palette } = useCalendarAppearance();
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    if (palette !== 'auto') return;
+    const tick = () => setHour(new Date().getHours());
+    tick();
+    const timer = window.setInterval(tick, 30000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [palette]);
+  const theme = resolveTheme(palette, hour);
+  const toggleTheme = async () => {
+    setAppearance({ palette: theme === 'light' ? 'dark' : 'light' });
   };
-
   return { theme, toggleTheme, isDark: theme === 'dark' };
 }

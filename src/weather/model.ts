@@ -8,7 +8,7 @@ export interface Forecast {
   fetchedAt?: Partial<Record<"current"|"hourly"|"daily",number>>;
   current: null | { wind_direction?: number | null; wind_scale?: number | null; uv_index?: number | null; time: string; temperature_2m: number | null; apparent_temperature: number | null; relative_humidity_2m: number | null; weather_code: number; wind_speed_10m: number | null; is_day: number };
   hourly: { uv_index?: (number | null)[]; time: string[]; temperature_2m: (number | null)[]; precipitation_probability: (number | null)[]; precipitation: (number | null)[]; weather_code: number[] };
-  daily: { wind_speed_10m_max?: (number | null)[]; uv_index_max?: (number | null)[]; time: string[]; weather_code: number[]; temperature_2m_max: (number | null)[]; temperature_2m_min: (number | null)[]; precipitation_probability_max: (number | null)[]; sunrise: string[]; sunset: string[] };
+  daily: { probability_day?: (number|null)[]; probability_night?: (number|null)[]; wind_speed_10m_max?: (number | null)[]; uv_index_max?: (number | null)[]; time: string[]; weather_code: number[]; temperature_2m_max: (number | null)[]; temperature_2m_min: (number | null)[]; precipitation_probability_max: (number | null)[]; sunrise: string[]; sunset: string[] };
 }
 export interface Rain { updateTime: string; summary: string; minutely: { fxTime: string; precip: string; type: string }[] }
 export interface WeatherData { extras?: WeatherExtras; provider?: 'qweather' | 'open-meteo'; location: Place; forecast: Forecast | null; forecastFetchedAt: number; minutely: Rain | null; minutelyFetchedAt: number; forecastError: string | null; rainError: string | null; saveError: string | null; qweatherConfigured: boolean }
@@ -106,8 +106,8 @@ export function precipitationMotion(code: number, available = true) {
   const scene = weatherCode(code)[1], intensity = weatherIntensity(code);
   const wet = scene === 'rain' || scene === 'storm';
   const snowy = scene === 'snow';
-  return { count: !available ? 0 : wet ? ([300,350].includes(code)?24:{ light: 16, moderate: 34, heavy: 68 }[intensity]) : snowy ? { light: 10, moderate: 28, heavy: 56 }[intensity] : 0,
-    seconds: wet ? ([300,350].includes(code)?0.78:{ light: 1.05, moderate: 0.7, heavy: 0.44 }[intensity]) : { light: 7.4, moderate: 4.8, heavy: 2.9 }[intensity] };
+  return { count: !available ? 0 : wet ? ([300,350].includes(code)?52:{ light: 42, moderate: 72, heavy: 110 }[intensity]) : snowy ? { light: 10, moderate: 28, heavy: 56 }[intensity] : 0,
+    seconds: wet ? ([300,350].includes(code)?0.68:{ light: 0.9, moderate: 0.62, heavy: 0.44 }[intensity]) : { light: 7.4, moderate: 4.8, heavy: 2.9 }[intensity] };
 }
 
 /** Preserve a small nonzero chance rather than rounding it to a false 0%. */

@@ -33,7 +33,7 @@ export function useTauriCalendarResize(
   autoResizeWindow: boolean,
 ): RefObject<HTMLDivElement | null> {
   /** 挂载在日历最外层 div，供 ResizeObserver 测量。 */
-  const size = useCalendarAppearance();
+  const {size} = useCalendarAppearance();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const repositionTaskbarPopupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 

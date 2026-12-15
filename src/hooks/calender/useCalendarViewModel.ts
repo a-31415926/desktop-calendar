@@ -128,7 +128,7 @@ export function useCalendarViewModel({
   /** 由样式 hook 计算出的 className 映射。 */
   const { styles } = useCalendarViewStyles({
     transparent: effectiveTransparent,
-    isDark: false, // The weather canvas uses a light palette in every system theme.
+    isDark: theme==='dark',
     backgroundOpacity: effectiveBackgroundOpacity,
   });
 

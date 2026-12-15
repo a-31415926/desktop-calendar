@@ -1,4 +1,5 @@
 import { Form, Switch } from 'antd';
+import AppearanceSettings from '../../calendar/subs/AppearanceSettings.tsx';
 import React from 'react';
 import { syncValuesConfig } from '../../../sync/base/syncValuesConfig.ts';
 import { useConfigSync } from '../../../sync/configStore.ts';
@@ -7,8 +8,10 @@ const CalendarForm: React.FC = () => {
   const { data: config } = useConfigSync();
 
   return (
-    <Form
-      labelCol={{ span: 5 }}
+    <>
+    <AppearanceSettings/>
+    <Form style={{marginTop:20}}
+      labelCol={{ span: 10 }}
       wrapperCol={{ span: 14 }}
       labelAlign="left"
       colon={false}
@@ -28,6 +31,7 @@ const CalendarForm: React.FC = () => {
         <Switch />
       </Form.Item>
     </Form>
+    </>
   );
 };
 

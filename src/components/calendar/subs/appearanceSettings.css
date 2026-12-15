@@ -1,0 +1,14 @@
+.calendar-appearance {display:grid;gap:10px;padding:6px 2px;min-width:236px;max-width:360px;font:13px/1.4 "Segoe UI Variable Text","Microsoft YaHei UI",sans-serif;cursor:default;}
+.calendar-appearance :is(.ap-preset,.ap-options,.ap-range) {display:flex;align-items:center;gap:5px;}
+.calendar-appearance button {font:inherit;border-radius:6px;padding:4px 6px;flex:1;border:1px solid #8a99a755;background:#879db00d;color:inherit;white-space:nowrap;cursor:pointer;}
+.calendar-appearance button:hover {background:#659cc226;}
+.calendar-appearance button[aria-pressed=true] {background:#156eb5;border-color:#156eb5;color:white;}
+.calendar-appearance .ap-options>span {margin-right:6px;}
+.calendar-appearance .ap-preset button:last-child {flex:1.5;}
+.calendar-appearance input {flex:1;width:100px;min-width:40px;accent-color:#1974b7;}
+.calendar-appearance output {width:38px;font-variant-numeric:tabular-nums;text-align:right;}
+.calendar-appearance small {font-size:12px;opacity:.85;}
+.calendar-appearance-menu .ant-dropdown-menu-item:first-child {background:transparent!important;cursor:default;}
+.calendar-appearance-menu.ap-dark .ant-dropdown-menu {background:#192b3d;color:#e1effa;}
+.calendar-appearance-menu.ap-dark .ant-dropdown-menu-item {color:#e1effa;}
+.calendar-appearance-menu.ap-dark .ant-dropdown-menu-item:hover {background:#29445b;}

@@ -7,7 +7,7 @@ import {
 } from '@ant-design/icons';
 import { Dropdown, Tooltip, type MenuProps } from 'antd';
 import { EllipsisOutlined } from '@ant-design/icons';
-import { useCalendarAppearance, setCalendarSize, type CalendarSize } from '../../../hooks/calender/useCalendarAppearance.ts';
+import AppearanceSettings from './AppearanceSettings.tsx';
 import dayjs, { type Dayjs } from 'dayjs';
 import type { Lunar } from 'lunar-typescript';
 import { type ReactElement, useEffect, useState } from 'react';
@@ -76,10 +76,9 @@ function CalendarHeader(): ReactElement {
     const timer = window.setInterval(() => setClockNow(dayjs()), 10000);
     return () => window.clearInterval(timer);
   }, []);
-  const size = useCalendarAppearance();
   const menu: MenuProps = {
     items: [
-      {key:'size',label:<div className="calendar-size-picker" onClick={event=>event.stopPropagation()}><span>界面大小</span><div role="group" aria-label="界面大小">{(['compact','standard','large'] as CalendarSize[]).map((value,i)=><button key={value} type="button" aria-pressed={size===value} onClick={()=>setCalendarSize(value)}>{['小','标准','大'][i]}</button>)}</div></div>},
+      {key:'size',label:<AppearanceSettings/>},
       {key:'weather',label:'天气与地点设置',icon:<SettingOutlined/>},
       ...(showThemeButton ? [{key:'theme',label:theme==='light'?'切换深色外观':'切换浅色外观',icon:theme==='light'?<MoonOutlined/>:<SunOutlined/>}] : []),
       ...(showPinButton ? [{key:'pin',label:isPinned?'取消固定窗口':'固定窗口',icon:isPinned?<PushpinFilled/>:<PushpinOutlined/>}] : []),
@@ -90,7 +89,6 @@ function CalendarHeader(): ReactElement {
       else if (key==='theme') onToggleTheme();
       else if (key==='pin') onTogglePin();
       else if (key==='settings') onOpenMainWindow();
-      else if (['compact','standard','large'].includes(key)) setCalendarSize(key as CalendarSize);
     },
   };
 
@@ -120,8 +118,8 @@ function CalendarHeader(): ReactElement {
       {/* 右侧操作区按按钮粒度控制，便于移动端与桌面端复用同一个头部组件。 */}
       {(showThemeButton || showPinButton || showSettingsButton || showCloseButton) && (
         <div className={styles.headerActions}>
-          <Dropdown menu={menu} trigger={['click']} placement="bottomRight">
-            <button type="button" className={styles.headerBtn} aria-label="日历菜单" title="菜单：字号、天气、固定与设置"><EllipsisOutlined/></button>
+          <Dropdown overlayClassName={"calendar-appearance-menu ap-"+theme} menu={menu} trigger={['click']} placement="bottomRight">
+            <button type="button" className={styles.headerBtn} aria-label="日历菜单" title="窗口大小、文字、动画、天气与设置"><EllipsisOutlined/></button>
           </Dropdown>
           {showCloseButton && (
             <Tooltip title="收起">

@@ -1,21 +1,46 @@
 import { useEffect, useState } from 'react';
-export type CalendarSize = 'compact' | 'standard' | 'large';
-const key = 'desktop-calendar-size-v14-7';
-export function readCalendarSize(): CalendarSize {
-  try { const value = localStorage.getItem(key); if (value === 'compact' || value === 'standard' || value === 'large') return value; } catch { /* Use the readable default when storage is unavailable. */ }
-  return 'large';
+import { defaults, normalizeView, type Appearance } from './appearance.ts';
+
+const key = 'desktop-calendar-appearance-v14-29';
+const legacy = 'desktop-calendar-size-v14-7';
+const changed = 'calendar-view-changed';
+function read(): Appearance {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) return normalizeView(JSON.parse(saved));
+    return normalizeView({ ...defaults, size: localStorage.getItem(legacy) as Appearance['size'] });
+  } catch {
+    return defaults;
+  }
 }
-export function setCalendarSize(value: CalendarSize) {
-  try { localStorage.setItem(key, value); } catch { /* The current window can still switch size. */ }
-  window.dispatchEvent(new CustomEvent('calendar-size-changed', {detail: value}));
+
+let view = read();
+export function setAppearance(patch: Partial<Appearance>) {
+  view = normalizeView({ ...view, ...patch });
+  try {
+    localStorage.setItem(key, JSON.stringify(view));
+  } catch {
+    /* In-memory settings still work. */
+  }
+  window.dispatchEvent(new Event(changed));
 }
 export function useCalendarAppearance() {
-  const [size, setSize] = useState<CalendarSize>(readCalendarSize);
+  const [value, setValue] = useState(() => view);
   useEffect(() => {
-    const changed = (event: Event) => setSize((event as CustomEvent<CalendarSize>).detail || readCalendarSize());
-    window.addEventListener('calendar-size-changed', changed);
-    window.addEventListener('storage', changed);
-    return () => { window.removeEventListener('calendar-size-changed', changed); window.removeEventListener('storage', changed); };
+    const sync = () => setValue(view);
+    const reload = (e: StorageEvent) => {
+      if (e.key === key || e.key === legacy || e.key === null) {
+        view = read();
+        sync();
+      }
+    };
+    sync();
+    window.addEventListener(changed, sync);
+    window.addEventListener('storage', reload);
+    return () => {
+      window.removeEventListener(changed, sync);
+      window.removeEventListener('storage', reload);
+    };
   }, []);
-  return size;
+  return value;
 }

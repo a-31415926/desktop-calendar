@@ -93,10 +93,15 @@ fn daily_data(daily: &Value) -> Result<Value, String> {
         "weather_code": column(days, |d| json!(code(&d["daytime"]["condition"]["code"]))),
         "temperature_2m_max": column(days, |d| scaled(&d["temperatureMax"]["value"], 1.0)),
         "temperature_2m_min": column(days, |d| scaled(&d["temperatureMin"]["value"], 1.0)),
+        "probability_day": column(days, |d| probability(&d["daytime"]["precipitation"]["probability"])),
+        "probability_night": column(days, |d| probability(&d["nighttime"]["precipitation"]["probability"])),
         "precipitation_probability_max": column(days, |d| {
             let a = numeric(&d["daytime"]["precipitation"]["probability"]);
             let b = numeric(&d["nighttime"]["precipitation"]["probability"]);
-            match (a,b) { (Some(a),Some(b)) => json!(a.max(b)*100.0), _ => Value::Null }
+            match (a,b) {
+                (Some(a), Some(b)) if (0.0..=1.0).contains(&a) && (0.0..=1.0).contains(&b) => json!(a.max(b)*100.0),
+                _ => Value::Null
+            }
         }),
         "sunrise": column(days, |d| json!(d["astro"]["sunrise"].as_str().unwrap_or(""))),
         "sunset": column(days, |d| json!(d["astro"]["sunset"].as_str().unwrap_or("")))
@@ -205,6 +210,13 @@ mod tests {
         assert_eq!(v["daily"]["time"][0], "2026-10-20");
         assert_eq!(v["hourly"]["precipitation_probability"][0], 65.0);
         assert_eq!(v["daily"]["precipitation_probability_max"][0], 80.0);
+        assert_eq!(v["daily"]["probability_day"][0], 80.0);
+        assert_eq!(v["daily"]["probability_night"][0], 20.0);
+        let mut missing_night = d.clone();
+        missing_night["days"][0]["nighttime"] = Value::Null;
+        let one = daily_data(&missing_night).unwrap();
+        assert!(one["probability_night"][0].is_null());
+        assert!(one["precipitation_probability_max"][0].is_null());
         assert_eq!(v["current"]["relative_humidity_2m"], 70.0);
         assert_eq!(v["current"]["wind_speed_10m"], 7.2);
         assert!(v["current"]["apparent_temperature"].is_null());

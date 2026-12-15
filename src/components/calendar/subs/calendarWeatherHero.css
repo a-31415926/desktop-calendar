@@ -1,159 +1,159 @@
-/* V14.5 Weather Hero: a restrained, date-aware animated sky. */
-.calendar-weather-hero {
-  --wh-ink:#24384b;
-  --wh-muted:#5f7183;
-  position:relative;
-  isolation:isolate;
-  height:102px;
-  min-height:102px;
-  box-sizing:border-box;
-  overflow:hidden;
-  margin:7px 0 9px;
-  border:1px solid rgba(117,145,169,.24);
-  border-radius:15px;
-  color:var(--wh-ink);
-  background:linear-gradient(112deg,#dcecf7 0%,#e9f2f7 48%,#f4f1e9 100%);
-  box-shadow:0 3px 12px rgba(43,70,94,.055),inset 0 1px rgba(255,255,255,.55);
-  transition:background 560ms ease,border-color 560ms ease,box-shadow 560ms ease;
+/* V14.29 | The whole popup uses a fixed canvas. Only the upper left moves. */
+[data-calendar-shell][data-calendar-layout="wide"][data-theme] {
+  --text-main:#162f46!important;
+  --text-sec:#486278!important;
+  --card-bg:#f8fbfe!important;
+  --accent:#1269ad!important;
+  --line:color-mix(in srgb,var(--text-sec) 18%,transparent);
+  --small:calc(11.5px * var(--reading));
+  --medium:calc(13px * var(--reading));
+  --body:calc(15px * var(--reading));
+  --sky-tint:#a6cee6;
+  --hint:#176194;
+  --holiday:#a04824;
+  --holiday-bg:#fff0e6;
+  --stroke:#d7e2ec;
+  --term:#067254;
+  --font:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  font-family:var(--font);
+  font-variant-numeric:tabular-nums;
+  color:var(--text-main);
+  background:var(--card-bg)!important;
+  backdrop-filter:none;
+  color-scheme:light;
 }
-.calendar-weather-hero::before {
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:1;
-  pointer-events:none;
-  border-radius:inherit;
-  background:linear-gradient(90deg,rgba(255,255,255,.24),transparent 62%);
+[data-calendar-shell][data-calendar-layout="wide"][data-theme="dark"] {
+  --text-main:#e2effb!important;
+  --text-sec:#adc4d8!important;
+  --card-bg:#162230!important;
+  --accent:#88c9ff!important;
+  --hint:#98d3ff;
+  --holiday:#ffb18b;
+  --holiday-bg:#3b2d2b;
+  --stroke:#374c63;
+  --term:#77dbb0;
+  color-scheme:dark;
+  border-color:var(--stroke);
 }
-.wh-atmosphere {position:absolute;inset:0;overflow:hidden;pointer-events:none;animation:wh-scene-in 520ms ease-out both;}
-.wh-sky-glow {position:absolute;inset:-30%;opacity:.72;transition:opacity 600ms ease;animation:wh-glow-breathe 8s ease-in-out infinite alternate;}
-.wh-header-slot {position:relative;z-index:3;height:44px;box-sizing:border-box;padding:0 13px;}
-.wh-header-slot > div {height:44px!important;margin-bottom:0!important;}
-.wh-header-slot > div > div:first-child > div:first-child {color:var(--wh-ink)!important;}
-.wh-header-slot > div > div:first-child > div:nth-child(2) {color:var(--wh-muted)!important;}
-.wh-header-slot button {background:rgba(255,255,255,.4)!important;border-color:rgba(255,255,255,.45)!important;color:var(--wh-muted)!important;}
-.wh-night .wh-header-slot button {background:rgba(255,255,255,.075)!important;border-color:rgba(255,255,255,.13)!important;color:var(--wh-muted)!important;}
-.wh-content {position:relative;z-index:3;display:flex;flex-direction:column;justify-content:center;gap:2px;height:58px;box-sizing:border-box;padding:0 13px 5px;min-width:0;animation:wh-copy-in 300ms cubic-bezier(.2,.7,.2,1) both;}
-.wh-eyebrow {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:10px;letter-spacing:.1px;color:var(--wh-muted);}
-.wh-eyebrow>span:first-child {font-weight:650;white-space:nowrap;}
-.wh-place {display:flex;align-items:center;gap:3px;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.wh-primary {display:flex;align-items:baseline;gap:7px;min-width:0;line-height:1.05;}
-.wh-primary>strong {font-size:17px;font-weight:650;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:54%;}
-.wh-temperature {font-size:25px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums;}
-.wh-temp-range {font-size:12px;color:var(--wh-muted);font-variant-numeric:tabular-nums;}
-.wh-meta {font-size:10px;line-height:14px;color:var(--wh-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
-
-/* Day/night palettes are deliberately distinct, including on cloudy weather. */
-.wh-scene-sun.wh-day {background:linear-gradient(115deg,#d6eafa,#e8f3f9 54%,#fff0d0);}
-.wh-scene-cloud-sun.wh-day {background:linear-gradient(115deg,#dceaf5,#edf1f4 58%,#fff0d9);}
-.wh-scene-cloud.wh-day {background:linear-gradient(115deg,#d7e2eb,#e9eef2 55%,#e5edf2);}
-.wh-scene-rain.wh-day {background:linear-gradient(115deg,#b8d0e2,#d1e0e9 55%,#e1e9ee);}
-.wh-scene-snow.wh-day {background:linear-gradient(115deg,#dceef8,#edf6fb 55%,#f9fcff);}
-.wh-scene-fog.wh-day {background:linear-gradient(115deg,#d7e0e6,#e7ecef 55%,#e0e6e9);}
-.wh-scene-storm.wh-day {background:linear-gradient(115deg,#8fa9bf,#a8bdcd 55%,#c0ced8);}
-.wh-scene-sun.wh-night {--wh-ink:#f1f6ff;--wh-muted:#c0cede;background:linear-gradient(112deg,#172b4a,#263e62 55%,#334d70);border-color:rgba(158,190,225,.28);box-shadow:0 4px 16px rgba(8,21,43,.16);}
-.wh-scene-sun.wh-night .wh-sky-glow,.wh-scene-cloud-sun.wh-night .wh-sky-glow {background:radial-gradient(ellipse at 85% 18%,rgba(160,198,237,.26),transparent 48%),radial-gradient(ellipse at 75% 100%,rgba(255,255,255,.08),transparent 52%);}
-.wh-scene-cloud-sun.wh-night,.wh-scene-cloud.wh-night {--wh-ink:#f1f6ff;--wh-muted:#c0cede;background:linear-gradient(112deg,#1c304c,#2d435f 56%,#3b506a);border-color:rgba(158,190,225,.28);}
-.wh-scene-rain.wh-night {--wh-ink:#f0f5fc;--wh-muted:#bac9d9;background:linear-gradient(112deg,#172a40,#263c54 55%,#30485f);border-color:rgba(158,190,225,.22);}
-.wh-scene-snow.wh-night {--wh-ink:#f5f9ff;--wh-muted:#c5d5e6;background:linear-gradient(112deg,#263b58,#354f6b 55%,#48647d);border-color:rgba(178,207,233,.28);}
-.wh-scene-fog.wh-night {--wh-ink:#f0f4f8;--wh-muted:#c0cbd6;background:linear-gradient(112deg,#293744,#3a4a58 55%,#4a5b68);border-color:rgba(178,195,211,.24);}
-.wh-scene-storm.wh-night {--wh-ink:#f4f6ff;--wh-muted:#bdc9da;background:linear-gradient(112deg,#101c31,#1b2c45 55%,#293c55);border-color:rgba(155,177,211,.25);}
-.wh-scene-sun .wh-sky-glow,.wh-scene-cloud-sun .wh-sky-glow {background:radial-gradient(ellipse at 85% 18%,rgba(255,215,128,.68),transparent 45%),radial-gradient(ellipse at 75% 100%,rgba(255,255,255,.38),transparent 52%);}
-.wh-scene-cloud .wh-sky-glow,.wh-scene-fog .wh-sky-glow {background:radial-gradient(ellipse at 88% 55%,rgba(255,255,255,.4),transparent 52%),linear-gradient(115deg,transparent 35%,rgba(153,183,204,.18));}
-.wh-scene-rain .wh-sky-glow,.wh-scene-storm .wh-sky-glow {background:radial-gradient(ellipse at 86% 15%,rgba(188,216,237,.3),transparent 45%),linear-gradient(115deg,rgba(68,102,130,.12),transparent 70%);}
-.wh-scene-snow .wh-sky-glow {background:radial-gradient(ellipse at 82% 12%,rgba(255,255,255,.68),transparent 50%),radial-gradient(ellipse at 65% 100%,rgba(161,208,234,.18),transparent 55%);}
-.wh-night .wh-sky-glow {opacity:.45;}
-
-/* Sun and moon: softly illuminated, with slow non-distracting motion. */
-.wh-sun {position:absolute;right:42px;top:12px;width:37px;height:37px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff4c5 0%,#ffda83 44%,#f6b84e 74%,rgba(246,184,78,.72) 100%);box-shadow:0 0 0 7px rgba(255,213,130,.12),0 0 24px 7px rgba(255,198,92,.25);animation:wh-sun-breathe 5.8s ease-in-out infinite alternate;}
-.wh-moon {position:absolute;right:48px;top:15px;width:30px;height:30px;border-radius:50%;background:#f3f0dc;box-shadow:0 0 0 5px rgba(213,228,248,.07),0 0 20px rgba(202,222,247,.25);animation:wh-moon-glow 7s ease-in-out infinite alternate;}
-.wh-moon::after {content:"";position:absolute;width:27px;height:27px;left:8px;top:-4px;border-radius:50%;background:var(--wh-moon-cut,#263e62);}
-.wh-scene-cloud-sun.wh-night .wh-moon::after,.wh-scene-cloud.wh-night .wh-moon::after {--wh-moon-cut:#2d435f;}
-.wh-scene-rain.wh-night .wh-moon::after {--wh-moon-cut:#263c54;}
-.wh-scene-snow.wh-night .wh-moon::after {--wh-moon-cut:#354f6b;}
-.wh-scene-fog.wh-night .wh-moon::after {--wh-moon-cut:#3a4a58;}
-.wh-scene-storm.wh-night .wh-moon::after {--wh-moon-cut:#1b2c45;}
-.wh-star {position:absolute;width:2px;height:2px;border-radius:50%;background:#f8f4dd;box-shadow:0 0 5px rgba(255,255,255,.55);animation:wh-star-twinkle 3.8s ease-in-out infinite alternate;}
-.wh-star-a {right:105px;top:21px;}.wh-star-b {right:22px;top:45px;animation-delay:-1.3s;}.wh-star-c {right:82px;top:54px;width:1.5px;height:1.5px;animation-delay:-2.2s;}.wh-star-d {right:129px;top:44px;animation-delay:-.7s;}
-
-/* Two cloud layers drift at different speeds to create restrained depth. */
-.wh-cloud {position:absolute;right:8px;bottom:12px;width:103px;height:26px;border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(220,235,245,.82));box-shadow:0 4px 11px rgba(75,109,137,.08);animation:wh-cloud-drift 9s ease-in-out infinite alternate;}
-.wh-cloud::before,.wh-cloud::after {content:"";position:absolute;bottom:7px;border-radius:50%;background:inherit;}
-.wh-cloud::before {left:19px;width:38px;height:38px;}
-.wh-cloud::after {left:47px;width:29px;height:29px;}
-.wh-cloud-back {right:59px;bottom:19px;transform:scale(.66);opacity:.42;animation-duration:13s;animation-direction:alternate-reverse;}
-.wh-night .wh-cloud {background:linear-gradient(180deg,rgba(169,194,216,.68),rgba(107,137,166,.52));box-shadow:0 4px 14px rgba(0,0,0,.1);}
-.wh-scene-rain .wh-cloud,.wh-scene-storm .wh-cloud {background:linear-gradient(180deg,rgba(158,184,205,.9),rgba(115,143,167,.85));}
-.wh-scene-storm .wh-cloud {background:linear-gradient(180deg,rgba(112,135,157,.96),rgba(75,98,122,.95));}
-.wh-scene-snow .wh-cloud {background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(219,237,248,.9));}
-.wh-scene-fog .wh-cloud {opacity:.36;filter:blur(1px);}
-
-/* Rain and snow are clipped to the header, never covering the text. */
-.wh-particles {position:absolute;inset:0;overflow:hidden;}
-.wh-particle {position:absolute;top:-15%;display:block;pointer-events:none;}
-.wh-rain-particles .wh-particle {width:1.5px;height:11px;border-radius:2px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(67,137,185,.85));box-shadow:0 0 2px rgba(78,139,180,.12);animation:wh-rain-fall 1.2s linear infinite;}
-.wh-night .wh-rain-particles .wh-particle {background:linear-gradient(180deg,rgba(188,218,244,.1),rgba(151,202,238,.9));}
-.wh-intensity-light .wh-rain-particles .wh-particle {height:7px;opacity:.58;}
-.wh-intensity-moderate .wh-rain-particles .wh-particle {height:10px;opacity:.72;}
-.wh-intensity-heavy .wh-rain-particles .wh-particle {height:15px;width:2px;opacity:.9;}
-.wh-snow-particles .wh-particle {width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 0 5px rgba(255,255,255,.55);animation:wh-snow-fall 5s ease-in-out infinite;}
-.wh-intensity-light .wh-snow-particles .wh-particle {width:3px;height:3px;opacity:.68;}
-.wh-intensity-heavy .wh-snow-particles .wh-particle {width:5px;height:5px;box-shadow:0 0 7px rgba(255,255,255,.72);}
-.wh-fog-band {position:absolute;left:-15%;width:130%;height:17px;border-radius:50%;filter:blur(7px);background:rgba(255,255,255,.34);animation:wh-fog-drift 12s ease-in-out infinite alternate;}
-.wh-fog-a {top:18px;}.wh-fog-b {top:51px;animation-delay:-6s;opacity:.65;}
-.wh-lightning {position:absolute;inset:0;background:rgba(239,247,255,.72);opacity:0;animation:wh-lightning-flash 8s step-end infinite;}
-
-/* Weather changes crossfade without moving the calendar or resizing the window. */
-@keyframes wh-scene-in {from{opacity:.25;transform:translateY(2px)}to{opacity:1;transform:translateY(0)}}
-@keyframes wh-copy-in {from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-@keyframes wh-glow-breathe {to{transform:translateX(-7px) scale(1.04);opacity:.52}}
-@keyframes wh-sun-breathe {to{transform:scale(1.045);box-shadow:0 0 0 9px rgba(255,213,130,.1),0 0 29px 10px rgba(255,198,92,.28)}}
-@keyframes wh-moon-glow {to{box-shadow:0 0 0 7px rgba(213,228,248,.08),0 0 25px rgba(202,222,247,.34)}}
-@keyframes wh-star-twinkle {from{opacity:.32;transform:scale(.8)}to{opacity:1;transform:scale(1.35)}}
-@keyframes wh-cloud-drift {from{translate:-3px 0}to{translate:5px -1px}}
-@keyframes wh-rain-fall {from{transform:translate3d(-4px,-5px,0);opacity:0}18%{opacity:.85}to{transform:translate3d(3px,112px,0);opacity:0}}
-@keyframes wh-snow-fall {from{transform:translate3d(-4px,-8px,0);opacity:0}18%{opacity:.9}to{transform:translate3d(10px,105px,0);opacity:0}}
-@keyframes wh-fog-drift {from{transform:translateX(-7%);opacity:.3}to{transform:translateX(8%);opacity:.68}}
-@keyframes wh-lightning-flash {0%,41%,43%,70%,72%,100%{opacity:0}42%,71%{opacity:.24}}
-
-@media (max-width:430px) {
-   .calendar-weather-hero {height:102px;min-height:102px;}
-  .wh-content {padding:8px 10px;}
-  .wh-primary>strong {font-size:16px;max-width:48%;}
-  .wh-temperature {font-size:23px;}
-  .wh-sun {right:30px;width:32px;height:32px;}
-  .wh-moon {right:34px;width:27px;height:27px;}
-  .wh-cloud {right:0;width:88px;transform:scale(.88);transform-origin:right bottom;}
+[data-calendar-shell][data-weather-scene="sun"] {--sky-tint:#6dbfff!important}
+[data-calendar-shell]:is([data-weather-scene="rain"],[data-weather-scene="storm"]) {--sky-tint:#748ab8!important}
+[data-calendar-shell][data-weather-scene="fog"] {--sky-tint:#bdccd7!important}
+[data-calendar-shell][data-weather-scene="neutral"] {--sky-tint:transparent!important}
+[data-calendar-shell][data-theme]::before {
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(145deg,currentColor,transparent 72%);
+  color:color-mix(in srgb,var(--sky-tint) 17%,transparent);
+  transition:color 580ms ease;
 }
-@media (prefers-reduced-motion: reduce) {
-  .calendar-weather-hero *, .calendar-weather-hero::before {animation:none!important;transition:none!important;}
+[data-calendar-shell][data-calendar-layout="wide"] canvas.calendar-weather-atmosphere {
+  position:absolute;left:0;top:0;width:372px;height:240px;display:block;
+  pointer-events:none;z-index:0;border-radius:0;
+  mask-image:linear-gradient(to right,#000 64%,transparent 100%);
 }
-
-
-.wh-rain-source{font-size:10px;line-height:14px;color:var(--wh-muted);flex-shrink:0}
-/* Rain strength: sparse drizzle, denser mid rain, fast long heavy rain. */
-.wh-intensity-light .wh-rain-particles .wh-particle {width:1px;height:6px;opacity:.45;}
-.wh-intensity-moderate .wh-rain-particles .wh-particle {width:1.7px;height:15px;opacity:.8;}
-.wh-intensity-heavy .wh-rain-particles .wh-particle {width:2.3px;height:26px;opacity:1;}
-.wh-intensity-heavy.wh-scene-rain .wh-cloud {filter:brightness(.78);}
-.wh-intensity-moderate .wh-snow-particles .wh-particle {width:4px;height:4px;opacity:.85;}
-.wh-intensity-heavy .wh-snow-particles .wh-particle {width:6px;height:6px;opacity:1;}
-.wh-snow-particles .wh-particle:nth-child(3n) {border-radius:0;clip-path:polygon(40% 0,60% 0,60% 40%,100% 40%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 40%,40% 40%);transform:rotate(20deg);}
-.wh-content {height:80px;gap:3px;padding-bottom:7px;}
-.wh-content>* {flex-shrink:0;}
-.calendar-weather-hero {height:124px;min-height:124px;}
-.wh-eyebrow .cw-actions {margin-top:-3px;margin-bottom:-3px;}
-.wh-rain-particles {left:48%;opacity:.9;}
-.wh-snow-particles {left:42%;}
-
-/* Keep the nowcast source inside the wide header at every canvas scale. */
-[data-calendar-shell][data-calendar-layout="wide"] .calendar-wide-weather .calendar-weather-hero {
-  flex:0 0 104px!important;height:104px!important;min-height:104px!important;
+[data-calendar-shell][data-theme] :is(input,select,button,span,.calendar-wide-header,.calendar-wide-columns) {font-family:var(--font)}
+[data-calendar-shell][data-theme] .calendar-wide-header {border-bottom:0}
+[data-calendar-shell][data-theme][data-calendar-layout="wide"] .calendar-wide-weather {border:0}
+[data-calendar-shell][data-theme] .calendar-wide-header>div>div:first-child>div:first-child {font-size:calc(19px * var(--reading))}
+[data-calendar-shell][data-theme] .calendar-wide-header>div>div:first-child>div:nth-child(2) {font-size:var(--medium);color:var(--text-sec)}
+[data-calendar-shell][data-theme] .calendar-wide-header button {color:var(--text-main)}
+[data-calendar-shell][data-theme] [data-month-nav]>div:first-child {font-size:calc(18px * var(--reading))}
+[data-calendar-shell][data-theme] [data-month-nav] button:not(.calendar-back-today) {color:var(--text-main)}
+[data-calendar-shell][data-theme] [data-month-grid] [data-weekday] {font-size:var(--medium);color:var(--text-sec);font-weight:550}
+[data-calendar-shell][data-theme] [data-month-grid] [data-date-number] {font-size:calc(18.5px * var(--reading));font-weight:500;line-height:20px}
+[data-calendar-shell][data-theme] [data-month-grid] [data-lunar-day] {font-size:calc(12px * var(--reading));line-height:14px}
+[data-calendar-shell][data-theme] [data-month-grid] [data-day-cell] {padding:0;gap:0;box-sizing:border-box;overflow:hidden}
+[data-calendar-shell][data-theme] [data-month-grid] [data-day-cell]:not([data-selected]):not([aria-current]):not([data-day-kind]):hover {background:color-mix(in srgb,var(--accent) 10%,transparent)}
+[data-calendar-shell][data-theme] [data-month-grid] .calendar-cell-weather {font-size:calc(12px * var(--reading));height:16px;line-height:16px;font-weight:600;gap:1px;letter-spacing:-.25px}
+[data-calendar-shell][data-theme] [data-month-grid] .calendar-cell-weather svg {width:15px;height:15px}
+[data-calendar-shell][data-theme] [data-month-grid] .calendar-cell-weather[data-long] {font-size:11px;letter-spacing:-.4px}
+[data-calendar-shell][data-theme] [data-month-grid] .calendar-cell-weather[data-long] svg {width:12px}
+[data-calendar-shell][data-theme] [data-month-grid] [data-day-cell][data-day-kind]:not([aria-current]):not([data-selected]) {background:var(--holiday-bg);border-color:color-mix(in srgb,var(--holiday) 24%,transparent);color:var(--holiday)}
+[data-calendar-shell][data-theme] [data-month-grid] [data-day-cell][data-day-kind="work"]:not([aria-current]):not([data-selected]) {background:color-mix(in srgb,var(--accent) 7%,transparent);color:var(--text-main);border-color:var(--stroke)}
+[data-calendar-shell][data-theme] [data-month-grid] [data-day-cell]:is([data-day-kind="rest"],[data-day-kind="festival"]) [data-lunar-day] {color:var(--holiday)}
+[data-calendar-shell][data-theme] [data-month-grid] [data-day-cell][data-term] [data-lunar-day] {color:var(--term)}
+[data-calendar-shell][data-theme="dark"] [data-month-grid] [data-day-cell][data-selected="true"]:not([aria-current="date"]) {background:#244460!important;border:2px solid #87c6ff!important;color:#e7f4ff!important}
+[data-calendar-shell][data-theme="dark"] [data-month-grid] [data-day-cell][data-selected="true"]:not([aria-current]) :is([data-date-number],[data-lunar-day]) {color:#e7f4ff!important}
+[data-calendar-shell][data-theme] [data-calendar-footer] {border-color:var(--line);font-size:var(--medium);overflow-y:auto;scrollbar-width:thin}
+[data-calendar-shell][data-theme] [data-calendar-footer] :is([data-date-status], [data-date-status] span,[data-date-status] button) {font-size:var(--medium)}
+[data-calendar-shell][data-theme] [data-calendar-footer] [data-yi-ji]>div:nth-child(2)>div>div>div:last-child {font-size:calc(14px * var(--reading))}
+[data-calendar-shell][data-theme] .calendar-wide-weather .calendar-weather-hero {
+  position:relative;flex:0 0 143px;height:143px;min-height:143px;overflow:hidden;color:var(--text-main);
 }
-[data-calendar-shell][data-calendar-layout="wide"] .calendar-wide-weather .wh-content {
-  padding:3px 13px!important;gap:2px!important;
+[data-calendar-shell][data-theme] .calendar-wide-weather .wh-content {
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
+  padding:5px 12px;box-sizing:border-box;height:100%;gap:4px;
 }
-[data-calendar-shell][data-calendar-layout="wide"] .cw-glance{gap:2px}
-[data-calendar-shell][data-calendar-layout="wide"] .cw-glance-bottom{min-height:18px;height:18px;padding-top:0;line-height:16px;flex-shrink:0}
-[data-calendar-shell][data-calendar-layout="wide"] .cw-glance-bottom button{height:18px;min-height:18px;padding:0 3px;line-height:16px}
-
+[data-calendar-shell][data-theme] .wh-eyebrow {
+  display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;width:100%;height:24px;
+  color:var(--text-sec);font-size:var(--small);font-weight:600;
+}
+[data-calendar-shell][data-theme] .wh-eyebrow>span {white-space:nowrap}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-actions {max-width:121px;min-width:0;color:var(--text-main)}
+[data-calendar-shell][data-theme] .cw-place-picker {max-width:100%;color:inherit;font-size:var(--small)}
+[data-calendar-shell][data-theme] .cw-place-picker select {width:auto;max-width:102px;font-weight:500;text-overflow:ellipsis;color:var(--text-main)}
+[data-calendar-shell][data-theme] .cw-place-picker select option {background:var(--card-bg);color:var(--text-main)}
+[data-calendar-shell][data-theme] .calendar-wide-weather .wh-primary {
+  display:flex;align-items:baseline;gap:7px;line-height:1.05;flex-wrap:nowrap;
+}
+[data-calendar-shell][data-theme] .calendar-wide-weather .wh-primary strong {font-size:calc(19px * var(--reading));font-weight:600;white-space:nowrap}
+[data-calendar-shell][data-theme] .calendar-wide-weather .wh-primary strong[data-long]:not(:only-child) {font-size:calc(15px * var(--reading))}
+[data-calendar-shell][data-theme] .calendar-wide-weather .wh-primary strong:only-child {line-height:39px;font-size:calc(17px * var(--reading))}
+[data-calendar-shell][data-theme] .calendar-wide-weather .wh-temperature {order:-1;font-weight:600;letter-spacing:-1.6px;font-size:calc(38px * var(--reading));white-space:nowrap}
+[data-calendar-shell][data-theme] .calendar-wide-weather .wh-meta,
+[data-calendar-shell][data-theme] .wh-rain-source {color:var(--text-main);font-size:var(--small);line-height:15px;font-weight:500}
+[data-calendar-shell][data-theme] .wh-rain-source {font-size:calc(11px * var(--reading));color:var(--text-sec)}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance {
+  padding:3px 12px 0;gap:4px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0;background:none;
+}
+[data-calendar-shell][data-theme] .cw-glance>* {flex-shrink:0}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-alert {padding:4px 7px;line-height:16px;font-size:var(--small);max-height:42px}
+[data-calendar-shell][data-theme] .cw-rain-block {padding:2px 0;line-height:15px}
+[data-calendar-shell][data-theme] .cw-rain-block[data-rain-wet] {border:0;border-radius:0;background:transparent}
+[data-calendar-shell][data-theme] .cw-rain-summary {font-size:var(--small);color:var(--hint);font-weight:600;line-height:15px}
+[data-calendar-shell][data-theme] .cw-rain-note {margin:2px 0 0;font-size:calc(11px * var(--reading));line-height:14px}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-air[data-aqi-risk] {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px;padding:5px 0 1px;
+  background:transparent;backdrop-filter:none;border:0;border-top:1px solid var(--line);border-radius:0;
+}
+[data-calendar-shell][data-theme] .cw-glance-air .cw-glance-label {font-size:var(--small);line-height:16px}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-air strong {font-size:var(--medium);color:var(--aqi-ink);line-height:17px}
+[data-calendar-shell][data-theme="dark"] .calendar-wide-weather .cw-glance-air strong {color:#95d9bb}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-air:not([data-aqi-risk="good"],[data-aqi-risk="fair"],[data-aqi-risk="unknown"]) strong {padding:1px 4px;border-radius:4px;background:var(--aqi-bg);color:var(--aqi-ink)}
+[data-calendar-shell][data-theme] .cw-air-particles {font-size:calc(10.5px * var(--reading));color:var(--text-sec);grid-column:1/-1;line-height:14px}
+[data-calendar-shell][data-theme] .cw-glance-air .cw-glance-stale {position:static;color:var(--text-sec)}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-day-facts {border-top:1px solid var(--line);padding:4px 0 0;gap:6px}
+[data-calendar-shell][data-theme] .cw-day-facts>div {gap:1px}
+[data-calendar-shell][data-theme] .cw-day-facts :is(span,p,.cw-uv-maximum) {font-size:calc(11px * var(--reading));line-height:14px}
+[data-calendar-shell][data-theme] .cw-day-facts strong {font-size:var(--medium);line-height:17px}
+[data-calendar-shell][data-theme] .cw-day-facts p {margin:0}
+[data-calendar-shell][data-theme] .cw-day-facts .cw-wind-level {font-size:var(--medium)}
+[data-calendar-shell][data-theme="dark"] .cw-day-facts .cw-wind-level {color:var(--text-main)}
+[data-calendar-shell][data-theme] .cw-day-facts .cw-uv-protection {font-size:var(--medium);font-weight:600;line-height:17px}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-forecast {flex:0 0 auto;min-height:0;gap:3px;padding-top:5px;border-color:var(--line)}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-heading {margin:0;font-weight:500;font-size:var(--small)}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-hours {gap:0;grid-auto-columns:calc(100% / 6);padding:0;scrollbar-width:none}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour {background:transparent;justify-content:start;align-items:center;gap:1px;font-size:calc(11px * var(--reading));line-height:15px;padding:0}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour .cw-icon {height:22px;width:25px;min-height:0;flex:0 0 22px}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour strong {font-size:calc(15px * var(--reading));line-height:17px}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour small {font-size:var(--small);color:var(--hint)}
+[data-calendar-shell][data-theme] .cw-curve {display:block;width:100%;height:17px;min-height:17px;color:var(--hint);overflow:visible}
+.cw-curve line {stroke:currentColor;stroke-width:1.8}
+.cw-curve circle {fill:currentColor}
+[data-calendar-shell][data-theme] .cw-hour-controls[hidden] {display:none}
+[data-calendar-shell][data-theme] .cw-hour-controls button {color:var(--hint)}
+[data-calendar-shell][data-theme] .cw-hour-controls button:disabled {opacity:.44;cursor:default}
+[data-calendar-shell][data-theme] .cw-periods {display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;color:var(--text-sec);font-size:var(--small)}
+[data-calendar-shell][data-theme] .cw-periods b {display:block;font-size:calc(22px * var(--reading));font-weight:550;color:var(--hint)}
+[data-calendar-shell][data-theme] .cw-range {display:flex;justify-content:space-between;font-size:var(--medium);color:var(--text-sec)}
+[data-calendar-shell][data-theme] .cw-range strong {color:var(--text-main)}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-empty {font-size:var(--small);color:var(--text-sec);text-align:left}
+[data-calendar-shell][data-theme] .cw-glance[data-daily-only] {gap:13px}
+[data-calendar-shell][data-theme] .cw-glance[data-daily-only] .cw-day-facts {padding:12px 0;line-height:1.6}
+[data-calendar-shell][data-theme] .cw-glance[data-daily-only] .cw-glance-empty {order:1;margin:0}
+[data-calendar-shell][data-theme] .cw-sun-times {font-size:var(--small);padding:3px 0;border-color:var(--line);line-height:16px}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-bottom {order:2;margin-top:auto;min-height:23px;padding-top:0;border-color:var(--line);color:var(--text-sec);font-size:calc(10.5px * var(--reading))}
+[data-calendar-shell][data-theme] .cw-glance-bottom button {height:22px;background:transparent;color:var(--hint)}
+[data-calendar-shell][data-theme] .cw-settings-overlay {background:var(--card-bg);color:var(--text-main);color-scheme:inherit}
+[data-calendar-shell][data-theme] .cw-settings-overlay .cw-helper {color:var(--text-sec)}
+@media(prefers-reduced-motion:reduce){[data-calendar-shell][data-theme]::before{transition:none}}
+[data-calendar-shell][data-motion="static"]::before {transition:none}

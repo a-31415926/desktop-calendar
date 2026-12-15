@@ -2,7 +2,7 @@ import { EnvironmentOutlined, ReloadOutlined, CloseOutlined } from '@ant-design/
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Dayjs } from 'dayjs';
-import { useCallback, useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ageLabel, number, timeLabel, weatherCode, dateKey, timestamp, probabilityLabel,
   type Settings, type SettingsResponse, type WeatherData,
@@ -12,9 +12,21 @@ import {weatherAttention,weatherDataIssues} from '../../../weather/calendarWeath
 import type {selectedForecast} from '../../../weather/selectedForecast.ts';
 import {panelDetails} from '../../../weather/panelDetails.ts';
 import {dayWeatherFacts,uvIndexLabel} from '../../../weather/dayWeatherFacts.ts';
+import {temperaturePoints} from '../../../weather/sky.ts';
 import {windFacts} from '../../../weather/windFacts.ts';
 import CalendarWeatherHero from './CalendarWeatherHero.tsx';
 import './calendarWeather.css';
+
+function isHourlyNight(time:string,forecast:WeatherData['forecast']|undefined){
+  const at=timestamp(time);
+  if(!Number.isFinite(at))return false;
+  const daily=forecast?.daily;
+  const day=daily?.time.indexOf(dateKey(at))??-1;
+  const rise=timestamp(daily?.sunrise[day]||''),set=timestamp(daily?.sunset[day]||'');
+  if(Number.isFinite(rise)&&Number.isFinite(set)&&rise<set)return at<rise||at>=set;
+  const h=new Date(at+8*3600000).getUTCHours();
+  return h<6||h>=18;
+}
 
 const call = <T,>(name: string, args?: Record<string, unknown>): Promise<T> => invoke<T>(name, args);
 
@@ -63,13 +75,12 @@ function WeatherGlyph({ code, size = 30, night = false, animated = false }: Weat
 interface CalendarWeatherProps {
   selectedDate: Dayjs;
   selected: ReturnType<typeof selectedForecast>;
-  children: ReactNode;
   data: WeatherData|null;
   setData: (data:WeatherData|null)=>void;
   clock: number;
   setClock: (now:number)=>void;
 }
-export default function CalendarWeather({ selectedDate, selected, children, data, setData, clock, setClock }: CalendarWeatherProps) {
+export default function CalendarWeather({ selectedDate, selected, data, setData, clock, setClock }: CalendarWeatherProps) {
   const root = useRef<HTMLElement | null>(null);
   const forecastStrip=useRef<HTMLDivElement|null>(null);
   const [hourStart,setHourStart]=useState(0);
@@ -191,6 +202,10 @@ export default function CalendarWeather({ selectedDate, selected, children, data
   };
 
   const {hours,rainNow}=selected;
+  const curve=temperaturePoints(hours);
+  const daily=data?.forecast?.daily;
+  const dayRain=daily?.probability_day?.[selected.index],nightRain=daily?.probability_night?.[selected.index];
+  const split=!selected.isToday&&selected.available&&(dayRain!=null||nightRain!=null);
   const inCurrentHour=(time:string)=>selected.isToday&&timestamp(time)<=clock&&timestamp(time)>clock-3600000;
   const heading=hourStart>0&&hours[hourStart]
     ? dateKey(timestamp(hours[hourStart].time)).slice(5).replace('-','/')+' '+timeLabel(hours[hourStart].time)+' 起'
@@ -214,16 +229,20 @@ export default function CalendarWeather({ selectedDate, selected, children, data
 
   return (
     <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel aria-label="公司、宿舍和老家天气">
-      <CalendarWeatherHero selected={selected} loading={busy&&!data} selectedDate={selectedDate} data={data} clock={clock} error={issue || ''} stale={stale} actions={
+      <CalendarWeatherHero selected={selected} loading={busy&&!data} selectedDate={selectedDate} data={data} error={issue || ''} stale={stale} actions={
         <div className="cw-actions">
           <label className="cw-place-picker"><EnvironmentOutlined/><select aria-label="天气地点" value={config?.settings.selected??0} disabled={!config||saving} onChange={event=>{if(config){void save({...config.settings,selected:Number(event.target.value)});}}}>
             {config?config.settings.locations.map((place,index)=><option key={index} value={index}>{place.name}</option>):<option>地点</option>}
           </select></label>
         </div>
-      }>{children}</CalendarWeatherHero>
-      <div className="cw-glance">
+      }/>
+      <div className="cw-glance" data-daily-only={!selected.isToday&&selected.available&&!hours.length||undefined}>
+        {split&&<div className="cw-periods" aria-label="昼夜降水概率">
+          <div><span>白天降水概率</span><b>{probabilityLabel(dayRain)}</b></div>
+          <div><span>夜间降水概率</span><b>{probabilityLabel(nightRain)}</b></div>
+        </div>}
         {attention && !(selected.isToday&&attention.kind==='attention'&&attention.title==='未来两小时预计有降雨') && (
-          <div className={'cw-glance-alert cw-glance-alert-'+attention.kind} role="status">
+          <div className={'cw-glance-alert cw-glance-alert-'+attention.kind} title={attention.detail} role="status">
             <span className="cw-glance-alert-mark">{attention.kind==='official'?'⚠':'●'}</span>
             <span>{attention.kind==='official'?'当前官方预警 · ':!selected.isToday?'今日提醒 · ':''}{attention.title}</span>
           </div>
@@ -256,18 +275,27 @@ export default function CalendarWeather({ selectedDate, selected, children, data
           </div>}
         </div>}
         {hours.length>0?<div className="cw-glance-forecast" title={timestamps?.hourly?"逐小时预报 · "+timeLabel(timestamps.hourly)+" 获取":undefined}>
-          <div className="cw-glance-heading"><span>{heading}</span><span className="cw-hour-controls">{stale?'旧预报':null}<button type="button" aria-label="前六小时" onClick={()=>forecastStrip.current?.scrollBy({left:-forecastStrip.current.clientWidth,behavior:'smooth'})}>‹</button><button type="button" aria-label="后六小时" onClick={()=>forecastStrip.current?.scrollBy({left:forecastStrip.current.clientWidth,behavior:'smooth'})}>后续 ›</button></span></div>
+          <div className="cw-glance-heading"><span>{heading}</span><span className="cw-hour-controls" hidden={hours.length<=6}>{stale?'旧预报':null}<button type="button" disabled={hourStart<=0} aria-label="前六小时" onClick={()=>forecastStrip.current?.scrollBy({left:-forecastStrip.current.clientWidth,behavior:'smooth'})}>‹</button><button type="button" disabled={hourStart+6>=hours.length} aria-label="后六小时" onClick={()=>forecastStrip.current?.scrollBy({left:forecastStrip.current.clientWidth,behavior:'smooth'})}>后续 ›</button></span></div>
           <div className="cw-glance-hours" ref={forecastStrip} onScroll={event=>setHourStart(Math.max(0,Math.round(event.currentTarget.scrollLeft/(event.currentTarget.clientWidth/6))))} tabIndex={0} aria-label="逐小时天气，横向滚动查看后续时段">
-            {hours.map(h=>(
+            {hours.map((h,i)=>(
               <div className="cw-glance-hour" key={h.time}>
                 <span>{inCurrentHour(h.time)?"本小时":timeLabel(h.time)}</span>
-                <WeatherGlyph code={h.code} size={23}/>
+                <WeatherGlyph code={h.code} size={23} night={isHourlyNight(h.time,data?.forecast)}/>
                 <strong>{number(h.temp,'°')}</strong>
+                {hours.length>1&&<svg className="cw-curve" viewBox="0 0 40 22" preserveAspectRatio="none" aria-hidden="true">
+                  {curve[i] && <>
+                    {curve[i].before!=null&&<line x1="0" y1={curve[i].before} x2="20" y2={curve[i].y}/>}
+                    {curve[i].after!=null&&<line x1="20" y1={curve[i].y} x2="40" y2={curve[i].after}/>}
+                    <circle cx="20" cy={curve[i].y} r="2.6"/>
+                  </>}
+                </svg>}
                 {h.probability!=null && <small title="降水概率" aria-label={"降水概率 "+probabilityLabel(h.probability)}>{probabilityLabel(h.probability)}</small>}
               </div>
             ))}
           </div>
         </div>:selected.available&&!data?.forecast?.sectionErrors?.hourly&&<p className="cw-glance-empty">{selected.empty}</p>}
+        {!selected.isToday&&selected.available&&!hours.length&&selected.high!=null&&selected.low!=null&&
+          <div className="cw-range"><span>昼夜温差</span><strong>{number(selected.high-selected.low,'°')}</strong></div>}
         {details.sun&&<div className="cw-sun-times"><span>日出 <strong>{details.sun.rise}</strong></span><span>日落 <strong>{details.sun.set}</strong></span></div>}
         <div className="cw-glance-bottom">
           <span title={updated?'获取时间 · '+updated:undefined}>{source} · {ageLabel(data?.forecastFetchedAt ?? 0,clock)}</span>

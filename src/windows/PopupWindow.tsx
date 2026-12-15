@@ -241,7 +241,7 @@ const PopupWindow = (): ReactElement => {
 
   return (
     <div style={transitionStyle}>
-      <CalendarView
+      <CalendarView active={popupVisible}
         transparent={isWindows ? windowTransparency : true}
         backgroundOpacity={windowTransparency ? 72 : 100}
         style={calendarStyle}
