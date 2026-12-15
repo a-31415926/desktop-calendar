@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桌面日历 V14.31 · 天气预览 v2</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#e4eaee;color:#1d3345;font-family:"HarmonyOS Sans SC","MiSans","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
+body.shot{background:#fff;overflow:hidden}
+body.shot .toolbar{display:none}
+body.shot .stage{margin:0;width:776px;height:596px}
+body.shot .window{border-radius:0;border:0;box-shadow:none}
+
+.toolbar{max-width:776px;margin:18px auto 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar button{border:1px solid #c3cfd9;border-radius:8px;background:#fff;color:#34495d;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
+.toolbar button.active{background:#274c6b;border-color:#274c6b;color:#fff}
+.toolbar .hint{font-size:12px;color:#5b7183;margin-left:4px}
+.stage{width:776px;margin:0 auto 26px}
+
+.window{position:relative;width:776px;height:596px;overflow:hidden;border-radius:18px;border:1px solid rgba(120,144,164,.32);box-shadow:0 18px 46px rgba(38,62,84,.22);isolation:isolate;background:#e9f0f4}
+.window.fog{background:linear-gradient(168deg,#93b2c8 0%,#b3cddc 26%,#d6e5ee 58%,#eef5f8 100%)}
+.window.rain{background:linear-gradient(168deg,#a5bccb 0%,#bfd2dd 30%,#dde8ee 66%,#f0f5f8 100%)}
+.window.near{background:linear-gradient(168deg,#aec4d2 0%,#c7d8e2 32%,#e1ecf1 68%,#f2f6f8 100%)}
+.window.error{background:linear-gradient(170deg,#e8edf1 0%,#f2f5f8 55%,#f8fafc 100%)}
+.window.baoshan{background:linear-gradient(168deg,#b2c6d4 0%,#cddbe5 34%,#e6eef3 70%,#f4f8fa 100%)}
+
+.back{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.back svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cloudmass{position:absolute;inset:0;opacity:0;background:
+  radial-gradient(52% 30% at 14% -5%,rgba(58,82,100,.52),transparent 72%),
+  radial-gradient(46% 26% at 55% -7%,rgba(66,90,108,.4),transparent 72%),
+  radial-gradient(44% 24% at 96% -2%,rgba(74,98,114,.24),transparent 72%)}
+.rain .cloudmass,.near .cloudmass{opacity:1}
+
+.mist{position:absolute;inset:0;opacity:0;transition:opacity .3s}
+.fog .mist{opacity:1}
+.bank{position:absolute;border-radius:50%;filter:blur(24px);will-change:transform}
+.b1{left:-170px;top:44px;width:640px;height:270px;background:radial-gradient(closest-side,rgba(255,255,255,.88),rgba(255,255,255,.46) 55%,rgba(255,255,255,0));animation:driftA 22s ease-in-out infinite alternate}
+.b2{left:196px;top:150px;width:720px;height:320px;background:radial-gradient(closest-side,rgba(255,255,255,.86),rgba(255,255,255,.36) 58%,rgba(255,255,255,0));animation:driftB 27s ease-in-out infinite alternate}
+.b3{left:-90px;top:330px;width:620px;height:290px;background:radial-gradient(closest-side,rgba(255,255,255,.9),rgba(255,255,255,.34) 58%,rgba(255,255,255,0));animation:driftC 31s ease-in-out infinite alternate}
+.b4{left:390px;top:-70px;width:560px;height:260px;background:radial-gradient(closest-side,rgba(255,255,255,.72),rgba(255,255,255,0));animation:driftB 24s ease-in-out infinite alternate-reverse}
+.fog .mist::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(232,242,247,.5) 0%,rgba(238,246,250,.3) 38%,rgba(244,249,251,.12) 68%,rgba(250,252,253,.34) 100%)}
+@keyframes driftA{from{transform:translateX(-22px)}to{transform:translateX(24px)}}
+@keyframes driftB{from{transform:translateX(26px)}to{transform:translateX(-26px)}}
+@keyframes driftC{from{transform:translateX(-18px)}to{transform:translateX(20px)}}
+
+.rainfield{position:absolute;inset:0;overflow:hidden;opacity:0}
+.rain .rainfield{opacity:1;-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 40%,rgba(0,0,0,.4) 58%,rgba(0,0,0,.16) 100%);mask-image:linear-gradient(90deg,#000 0%,#000 40%,rgba(0,0,0,.4) 58%,rgba(0,0,0,.16) 100%)}
+.rainfield i{position:absolute;top:-40px;width:1.5px;border-radius:2px;background:linear-gradient(to bottom,rgba(255,255,255,0),rgba(240,248,254,.98));transform:rotate(14deg);animation:rain linear infinite}
+@keyframes rain{from{transform:translate3d(0,-90px,0) rotate(14deg)}to{transform:translate3d(-74px,650px,0) rotate(14deg)}}
+
+.quiet{position:absolute;inset:0;background:radial-gradient(46% 40% at 24% 22%,rgba(255,255,255,.7),transparent 70%)}
+
+.content{position:relative;z-index:2;height:100%;display:flex;flex-direction:column}
+
+.head{height:62px;flex:none;display:flex;align-items:center;padding:14px 18px 6px 22px}
+.date{font-size:26px;font-weight:700;letter-spacing:.4px;color:#182f42;line-height:1}
+.sub{margin-left:10px;font-size:11.5px;line-height:1.55;color:#54697b}
+.actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+.actions span{min-width:27px;height:27px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;border:1px solid rgba(96,122,142,.24);background:rgba(255,255,255,.5);color:#42596c;font-size:12px}
+.actions span.pill{font-size:11.5px}
+
+.cols{flex:1;min-height:0;display:flex}
+
+.weather{position:relative;width:262px;flex:none;padding:2px 14px 10px 22px;display:flex;flex-direction:column;min-height:0}
+.weather::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(255,255,255,.46),rgba(255,255,255,.16) 62%,rgba(255,255,255,0));pointer-events:none}
+.place{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:#243c50;letter-spacing:.2px;white-space:nowrap}
+.place .pin{font-size:12px;color:#405a6e}
+.place .role{font-size:10px;font-weight:500;line-height:1;padding:3px 5px;border-radius:5px;background:rgba(40,78,112,.1);border:1px solid rgba(40,78,112,.18);color:#2f4c66;letter-spacing:0}
+.place .caret{font-size:9px;color:#5c7386;margin-left:-1px}
+.place .tag{margin-left:auto;font-weight:400;font-size:10.5px;color:#6b8294}
+.place .tag.warn{color:#8a5f1f}
+
+.hero{display:flex;align-items:flex-end;gap:10px;margin-top:9px;min-height:54px}
+.temp{font-size:46px;line-height:.92;font-weight:700;letter-spacing:-1.6px;color:#142b3e;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.cond{font-size:16.5px;font-weight:600;color:#1e374a;padding-bottom:5px;letter-spacing:.4px}
+.error .cond{font-size:23px;padding-bottom:0;margin-top:4px;letter-spacing:0}
+.meta{font-size:11.5px;color:#486072;margin-top:7px}
+.src{font-size:10.5px;color:#768c9d;margin-top:3px}
+
+.hr{height:1px;flex:none;background:linear-gradient(90deg,rgba(82,108,130,.26),rgba(82,108,130,.05));margin:11px 0}
+.blk{flex:none}
+.blk .lab{font-size:10.5px;color:#59748a;letter-spacing:.3px}
+.blk strong{display:block;font-size:15px;font-weight:600;color:#182f42;margin-top:3px;line-height:1.25}
+.blk p{margin:3px 0 0;font-size:11px;color:#62798c;line-height:1.4}
+.blk.amber{padding-left:9px;border-left:2px solid rgba(196,148,62,.8)}
+.blk.amber .lab{color:#876327}
+.blk.amber strong{color:#73500f}
+.blk.amber p{color:#7c6234}
+
+.metrics{display:flex;flex:none;font-size:11px;margin-top:1px}
+.metrics>div{flex:1;min-width:0}
+.metrics>div+div{border-left:1px solid rgba(82,108,130,.2);padding-left:12px}
+.metrics span{display:block;font-size:10px;color:#6d8395;margin-bottom:2px}
+.metrics b{font-weight:600;font-size:12px;color:#21394d;white-space:nowrap}
+
+.fc{flex:none;margin-top:1px}
+.fc-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;font-weight:600;color:#2c455a;margin-bottom:7px}
+.fc-head small{font-weight:400;font-size:10px;color:#7a90a2}
+.hours{display:flex;justify-content:space-between}
+.hour{width:34px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;color:#5b7387}
+.hour svg{display:block;margin:2px 0 1px}
+.hour b{font-size:12px;font-weight:600;color:#1d3549}
+.hour em{font-style:normal;font-size:9.5px;color:#7c91a2}
+.fc-empty{font-size:11px;color:#738999;padding:8px 0 2px}
+
+.foot{margin-top:auto;flex:none;display:flex;justify-content:space-between;align-items:center;padding-top:8px;font-size:10px;color:#7b90a1}
+.foot .rf{font-size:13px;line-height:1}
+
+.cal{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;padding:2px 18px 12px 16px;border-left:1px solid rgba(104,130,150,.16);background:linear-gradient(180deg,rgba(250,252,253,.5),rgba(248,251,253,.66));backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cal-title{font-size:20px;font-weight:700;color:#172e41;letter-spacing:.3px;margin-right:auto}
+.nav{display:flex;gap:4px}
+.nav span{min-width:25px;height:23px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;border:1px solid rgba(92,118,138,.26);background:rgba(255,255,255,.5);font-size:10.5px;color:#40586c}
+.week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;color:#677e90;padding:1px 0 2px}
+.days{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr)}
+.cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px}
+.cell b{font-size:15px;font-weight:600;color:#20374b;line-height:1.05}
+.cell small{font-size:9.5px;color:#8698a8;line-height:1.05}
+.cell.other b{color:#a5b3bf;font-weight:400}
+.cell.other small{color:#b8c4ce}
+.cell.weekend b{color:#be5d57}
+.cell.weekend.other b{color:#d0a6a2}
+.cell.fest small{color:#be5d57}
+.cell.today{background:linear-gradient(180deg,#34638f,#264f78);box-shadow:0 5px 12px rgba(38,79,120,.3)}
+.cell.today b,.cell.today small{color:#fff}
+
+.cal-foot{margin-top:8px;flex:none}
+.next{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.58);border:1px solid rgba(112,138,156,.18);font-size:12px;color:#2f475b}
+.next b{font-size:13px;font-weight:700;color:#172e41}
+.next span{margin-left:auto;font-size:11px;color:#4b6376}
+.next strong{font-size:13px;color:#1c364b}
+.yiji{margin-top:8px;font-size:10.5px;color:#7f93a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button data-id="fog">静安大宁 · 雾</button>
+  <button data-id="baoshan">宝山宝安公路 · 多云</button>
+  <button data-id="rain">商丘 · 小雨</button>
+  <button data-id="near">仅周边有降水</button>
+  <button data-id="error">天气数据异常</button>
+  <span class="hint">776 × 596 · 模拟数据 · 设计样稿</span>
+</div>
+<div class="stage"><div id="window" class="window"></div></div>
+
+<script>
+const S = {
+  fog: {
+    role:'宿舍', place:'静安大宁', tag:'天气', temp:'8°', cond:'雾',
+    meta:'体感 6°　最高 10° / 最低 5°', src:'本地实况 · 10:40 更新',
+    blocks:[
+      {label:'本地预报 · 未来 2 小时', title:'预计无降水', detail:'10:45–12:45 · 短时预报'},
+      {label:'出行提醒', title:'能见度较低，驾车减速', detail:'实况能见度 600 米'}
+    ],
+    air:'AQI 76 · 良', wind:'东北风 2 级',
+    hours:[['11:00','fog',8,0],['12:00','fog',8,0],['13:00','cloud',9,10],['14:00','cloud',10,10],['15:00','cloud',10,10],['16:00','cloud',9,10]],
+    foot:'和风天气 · 10:40 更新'
+  },
+  baoshan: {
+    role:'公司', place:'宝山宝安公路', tag:'天气', temp:'9°', cond:'多云',
+    meta:'体感 7°　最高 11° / 最低 6°', src:'本地实况 · 10:40 更新',
+    blocks:[
+      {label:'本地预报 · 未来 2 小时', title:'预计无降水', detail:'10:45–12:45 · 短时预报'},
+      {label:'出行提醒', title:'云量较多，体感偏凉', detail:'午后云层略有减弱'}
+    ],
+    air:'AQI 64 · 良', wind:'东北风 2 级',
+    hours:[['11:00','cloud',9,0],['12:00','cloud',10,0],['13:00','cloud',11,0],['14:00','sun',11,0],['15:00','sun',10,0],['16:00','cloud',9,0]],
+    foot:'和风天气 · 10:40 更新'
+  },
+  rain: {
+    role:'老家', place:'商丘', tag:'天气', temp:'5°', cond:'小雨',
+    meta:'体感 2°　最高 7° / 最低 3°', src:'本地实况 · 10:40 更新',
+    blocks:[
+      {label:'本地预报 · 未来 1 小时', title:'小雨持续至约 11:45', detail:'10:45–11:45 · 短时预报'},
+      {label:'出行提醒', title:'出门带伞，留意路面湿滑', detail:'当前为小雨'}
+    ],
+    air:'AQI 58 · 良', wind:'北风 3 级',
+    hours:[['11:00','rain',5,90],['12:00','rain',5,80],['13:00','cloud',6,30],['14:00','cloud',7,20],['15:00','cloud',7,10],['16:00','cloud',6,10]],
+    foot:'和风天气 · 10:40 更新'
+  },
+  near: {
+    role:'老家', place:'商丘', tag:'天气', temp:'6°', cond:'阴',
+    meta:'体感 4°　最高 8° / 最低 3°', src:'本地实况 · 10:40 更新',
+    blocks:[
+      {cls:'amber', label:'周边探测 · 未来 1 小时', title:'周边有降水', detail:'本地雨势未确认 · 10:45–11:45'},
+      {cls:'amber', label:'出行提醒', title:'可备伞，勿视为本地正在下雨', detail:'本地短时雨势数据暂缺'}
+    ],
+    air:'AQI 62 · 良', wind:'北风 2 级',
+    hours:[['11:00','cloud',6,null],['12:00','cloud',6,null],['13:00','cloud',7,30],['14:00','cloud',8,20],['15:00','cloud',8,20],['16:00','cloud',7,10]],
+    foot:'和风天气 · 10:40 更新'
+  },
+  error: {
+    role:'老家', place:'商丘', tag:'数据过期', warn:true, temp:'', cond:'天气数据异常',
+    meta:'上次成功更新：09:12', src:'定位已选定 · 实况已过期',
+    blocks:[
+      {label:'本地预报 · 近期降水', title:'暂无有效降水数据', detail:'无法判断几点下雨、雨势多大'},
+      {label:'数据状态 · 非气象预警', title:'天气服务获取失败', detail:'请刷新或检查网络及天气设置'}
+    ],
+    air:'暂无数据', wind:'暂无数据', hours:[],
+    foot:'和风天气 · 更新失败'
+  }
+};
+
+/* ---------- 场景：上海陆家嘴 · 雾 ---------- */
+function sceneFog(mode){
+  const farT = mode==='suburb' ? 'translate(62,26) scale(.66)' : 'translate(18,-22) scale(.9)';
+  const twT  = mode==='suburb' ? 'translate(56,24) scale(.66)' : 'translate(12,-28) scale(.9)';
+  return `<svg class="scene" viewBox="0 0 776 596" preserveAspectRatio="xMinYMin slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="tw" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f5f78" stop-opacity=".72"/>
+      <stop offset=".5" stop-color="#63839a" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#9fbccd" stop-opacity=".06"/>
+    </linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7393a8" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#b3c9d8" stop-opacity=".05"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff" stop-opacity=".9"/>
+      <stop offset=".6" stop-color="#fff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="240" cy="286" rx="230" ry="126" fill="url(#sun)"/>
+  <g fill="url(#far)" transform="${farT}">
+    <rect x="88" y="258" width="14" height="60"/>
+    <rect x="106" y="238" width="10" height="80"/>
+    <rect x="122" y="270" width="16" height="48"/>
+    <rect x="144" y="248" width="12" height="70"/>
+    <rect x="318" y="244" width="14" height="74"/>
+    <rect x="338" y="228" width="20" height="90"/>
+    <rect x="362" y="262" width="12" height="56"/>
+    <rect x="378" y="250" width="16" height="68"/>
+  </g>
+  <g fill="url(#tw)" transform="${twT}">
+    <!-- 东方明珠 -->
+    <rect x="180" y="118" width="2" height="48"/>
+    <circle cx="181" cy="170" r="6"/>
+    <rect x="178" y="176" width="6" height="20"/>
+    <circle cx="181" cy="208" r="13"/>
+    <rect x="175" y="220" width="12" height="26"/>
+    <path d="M181 246 L162 318 L169 318 L181 257 Z"/>
+    <path d="M181 246 L200 318 L193 318 L181 257 Z"/>
+    <rect x="179" y="246" width="4" height="72"/>
+    <rect x="158" y="312" width="46" height="6"/>
+    <!-- 金茂大厦 -->
+    <rect x="207" y="270" width="30" height="48"/>
+    <rect x="211" y="248" width="22" height="22"/>
+    <rect x="214" y="230" width="16" height="18"/>
+    <rect x="217" y="216" width="10" height="14"/>
+    <rect x="221" y="180" width="2.4" height="36"/>
+    <!-- 中间楼群 -->
+    <rect x="143" y="262" width="12" height="56"/>
+    <rect x="196" y="252" width="9" height="66"/>
+    <rect x="318" y="242" width="16" height="76"/>
+    <rect x="338" y="268" width="12" height="50"/>
+    <!-- 环球金融中心 -->
+    <path fill-rule="evenodd" d="M239 318 L271 318 L264 186 L248 186 Z M252 191 L260 191 L258 207 L254 207 Z"/>
+    <!-- 上海中心 -->
+    <path d="M276 318 C278 262 282 214 287 176 C289 163 293 163 295 176 C300 214 304 262 306 318 Z"/>
+  </g>
+</svg>`;
+}
+
+/* ---------- 场景：商丘 · 静态雨城 ---------- */
+function sceneTown(){
+  return `<svg class="scene" viewBox="0 0 776 596" preserveAspectRatio="xMinYMin slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="town" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f5f78" stop-opacity=".44"/>
+      <stop offset=".65" stop-color="#6c8ba1" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#a3bcca" stop-opacity=".03"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur stdDeviation="1.1"/></filter>
+  </defs>
+  <g fill="url(#town)" filter="url(#soft)" transform="translate(0,-66) scale(.86)">
+    <rect x="0" y="286" width="26" height="50"/>
+    <rect x="30" y="272" width="20" height="64"/>
+    <rect x="54" y="292" width="34" height="44"/>
+    <rect x="94" y="276" width="16" height="60"/>
+    <rect x="114" y="290" width="28" height="46"/>
+    <rect x="148" y="268" width="22" height="68"/>
+    <rect x="176" y="296" width="40" height="40"/>
+    <rect x="224" y="280" width="18" height="56"/>
+    <rect x="246" y="264" width="24" height="72"/>
+    <rect x="276" y="288" width="20" height="48"/>
+    <rect x="304" y="274" width="30" height="62"/>
+    <rect x="340" y="294" width="24" height="42"/>
+    <rect x="370" y="284" width="18" height="52"/>
+    <!-- 远处树带 -->
+    <ellipse cx="86" cy="310" rx="16" ry="12"/>
+    <ellipse cx="70" cy="316" rx="10" ry="8"/>
+    <ellipse cx="360" cy="310" rx="14" ry="11"/>
+  </g>
+</svg>`;
+}
+function mist(){
+  return `<div class="mist"><div class="bank b1"></div><div class="bank b2"></div><div class="bank b3"></div><div class="bank b4"></div></div>`;
+}
+function rainField(){
+  let s=''; let seed=7;
+  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<88;i++){
+    const left=(i*11.3+rnd()*6)%100;
+    const dur=(0.75+rnd()*0.8).toFixed(2);
+    const delay=(-rnd()*2.4).toFixed(2);
+    const h=(16+rnd()*18).toFixed(0);
+    const op=(0.4+rnd()*0.48).toFixed(2);
+    s+=`<i style="left:${left.toFixed(1)}%;height:${h}px;opacity:${op};animation-duration:${dur}s;animation-delay:${delay}s"></i>`;
+  }
+  return `<div class="rainfield">${s}</div>`;
+}
+
+/* ---------- 图标 ---------- */
+function icon(kind){
+  const cloud='<path d="M9 19.2a4.5 4.5 0 0 1 .6-8.9 6.3 6.3 0 0 1 12 1.9 3.9 3.9 0 0 1-.6 7Z" fill="#f1f7fb" stroke="#58798f" stroke-width="1.4" stroke-linejoin="round"/>';
+  if(kind==='rain')return `<svg viewBox="0 0 32 32" width="26" height="26" fill="none">${cloud}<path d="M11.5 22.6l-1.4 4M16.5 22.6l-1.4 4M21.5 22.6l-1.4 4" stroke="#4283b8" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+  if(kind==='fog')return `<svg viewBox="0 0 32 32" width="26" height="26" fill="none">${cloud}<path d="M8 24.4h16M11 28h10" stroke="#7891a3" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+  if(kind==='sun')return `<svg viewBox="0 0 32 32" width="26" height="26" fill="none"><circle cx="16" cy="16" r="5.6" fill="#f6f9fb" stroke="#c49a4b" stroke-width="1.4"/><path d="M16 5.4v2.8M16 23.8v2.8M5.4 16h2.8M23.8 16h2.8M8.6 8.6l2 2M21.4 21.4l2 2M23.4 8.6l-2 2M10.6 21.4l-2 2" stroke="#c49a4b" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+  return `<svg viewBox="0 0 32 32" width="26" height="26" fill="none">${cloud}</svg>`;
+}
+
+/* ---------- 月历 ---------- */
+const fmt=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{day:'numeric'});
+const lunar=['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+function cal(){
+  let g='';
+  for(let i=0;i<42;i++){
+    const d=new Date(2026,10,30+i,12),n=d.getDate(),other=d.getMonth()!==11;
+    const l=Number(fmt.formatToParts(d).find(p=>p.type==='day')?.value);
+    const fest=!other&&n===22?'冬至':!other&&n===25?'圣诞节':other&&d.getMonth()===0&&n===1?'元旦':'';
+    g+=`<div class="cell ${other?'other':''} ${i%7>=5?'weekend':''} ${!other&&n===15?'today':''} ${fest?'fest':''}"><b>${n}</b><small>${fest||lunar[l-1]||'—'}</small></div>`;
+  }
+  return g;
+}
+
+/* ---------- 渲染 ---------- */
+function bodyHTML(id){
+  const x=S[id];
+  const tagCls=(x.tag==='数据过期'?'tag warn':'tag');
+  const blocks=x.blocks.map(b=>`<div class="hr"></div><div class="blk ${b.cls||''}"><div class="lab">${b.label}</div><strong>${b.title}</strong><p>${b.detail}</p></div>`).join('');
+  const hours=x.hours.length
+    ? `<div class="hours">${x.hours.map(([t,k,tp,p])=>`<div class="hour">${t}${icon(k)}<b>${tp}°</b><em>${p==null?'—':p+'%'}</em></div>`).join('')}</div>`
+    : `<div class="fc-empty">暂无逐小时预报</div>`;
+  const fcNote=id==='error'?'数据不可用':'降水概率';
+  const fcTitle=id==='error'?'未来 6 小时':'未来 6 小时';
+  return `
+  <div class="content">
+    <header class="head">
+      <div class="date">12月15日</div>
+      <div class="sub">星期二<br>2026年 · 农历十一月初七</div>
+      <div class="actions"><span>⌖</span><span>…</span><span class="pill">收起</span></div>
+    </header>
+    <div class="cols">
+      <aside class="weather">
+        <div class="place"><span class="pin">⌖</span>${x.role?`<span class="role">${x.role}</span>`:''}${x.place}<span class="caret">▾</span><span class="${tagCls}">${x.tag}</span></div>
+        <div class="hero">${x.temp?`<span class="temp">${x.temp}</span>`:''}<span class="cond">${x.cond}</span></div>
+        <div class="meta">${x.meta}</div>
+        <div class="src">${x.src}</div>
+        ${blocks}
+        <div class="hr"></div>
+        <div class="metrics">
+          <div><span>空气质量</span><b>${x.air}</b></div>
+          <div><span>当前风况</span><b>${x.wind}</b></div>
+        </div>
+        <div class="hr"></div>
+        <div class="fc">
+          <div class="fc-head">${fcTitle} <small>${fcNote}</small></div>
+          ${hours}
+        </div>
+        <div class="foot"><span>${x.foot}</span><span class="rf">↻</span></div>
+      </aside>
+      <main class="cal">
+        <div class="cal-head">
+          <div class="cal-title">2026年 12月</div>
+          <div class="nav"><span>‹</span><span>今天</span><span>›</span></div>
+        </div>
+        <div class="week">${['一','二','三','四','五','六','日'].map(x=>`<span>${x}</span>`).join('')}</div>
+        <div class="days">${cal()}</div>
+        <div class="cal-foot">
+          <div class="next"><b>下一个节日 · 元旦</b><span>2027.01.01　还有 <strong>17</strong> 天</span></div>
+          <div class="yiji">今日宜忌　保留原有日历内容及交互（此处仅为预览占位）</div>
+        </div>
+      </main>
+    </div>
+  </div>`;
+}
+
+function render(id){
+  const w=document.getElementById('window');
+  w.className='window '+id;
+  let back='';
+  if(id==='fog') back=`<div class="back">${sceneFog()}${mist()}</div>`;
+  else if(id==='baoshan') back=`<div class="back">${sceneFog('suburb')}<div class="cloudmass" style="opacity:.42"></div></div>`;
+  else if(id==='rain') back=`<div class="back">${sceneTown()}<div class="cloudmass"></div>${rainField()}</div>`;
+  else if(id==='near') back=`<div class="back">${sceneTown()}<div class="cloudmass"></div></div>`;
+  else back=`<div class="back"><div class="quiet"></div></div>`;
+  w.innerHTML=back+bodyHTML(id);
+  document.querySelectorAll('.toolbar button').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
+}
+
+const p=new URLSearchParams(location.search);
+if(p.has('shot'))document.body.classList.add('shot');
+render(S[p.get('state')]?p.get('state'):'fog');
+document.querySelectorAll('.toolbar button').forEach(b=>b.onclick=()=>render(b.dataset.id));
+</script>
+</body>
+</html>
