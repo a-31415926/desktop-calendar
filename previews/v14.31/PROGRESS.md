@@ -140,3 +140,6 @@
 ### 四、发布
 - 口径更正：当前真正可用的降水信息只有「本地实况」与「本地短时预报（和风）」两路；`nearbyRain` / 周边雷达为接口与 UI 预留，Rust 侧数据源未接入，不会实际产生提示（已写入 `INSTALL-V14.33.md`）。
 - `src-tauri/tauri.conf.json` 版本 `1.1.32 → 1.1.33`；新增 `INSTALL-V14.33.md` 与 `.github/workflows/build-weather-clarity-v14-33.yml`。
+- 提交 `63767ee` 推送 `feature/weather-clarity-v14-31`；Actions 运行 **49470487105**：`build-windows` 与 `publish-windows` 全部步骤成功（约 5 分半）。
+- Release **v14.33**（target `63767ee`，非草稿）：`DesktopCalendar-V14.33-Setup-x64.exe` **1,719,555 字节**，SHA256 `7ac94b9af23423327cf6f67d999f2e2f2d5d95d2428571b506ac6397f08f9398`，与资产 `SHA256SUMS.txt` 完全一致；文件头 `4D 5A`。工作区根目录保存下载副本，旧 V14.32 副本已删除。同时停用 V14.32 工作流的推送触发（仅保留手动），避免旧版本校验在新版本提交上误报失败。
+- 下载：https://github.com/a-31415926/desktop-calendar/releases/download/v14.33/DesktopCalendar-V14.33-Setup-x64.exe
