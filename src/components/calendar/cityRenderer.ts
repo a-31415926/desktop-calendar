@@ -47,7 +47,7 @@ const random = () => {
   seed = (seed * 1664525 + 1013904223) >>> 0;
   return seed / 4294967296;
 };
-const drops = Array.from({ length: 156 }, () => ({
+const drops = Array.from({ length: 304 }, () => ({
   // 略偏向左栏：日历侧有磨砂遮挡，左栏的雨丝要更容易辨认
   x: Math.pow(random(), 1.35),
   y: random(),
@@ -96,7 +96,8 @@ function cloudPuff(
   ctx.scale(rx, ry);
   const g = ctx.createRadialGradient(0, -0.28, 0.05, 0, 0, 1);
   g.addColorStop(0, rgb(top, alpha));
-  g.addColorStop(0.52, rgb(tone(top, base, 0.58), alpha * 0.56));
+  g.addColorStop(0.59, rgb(tone(top, base, 0.44), alpha * 0.78));
+  g.addColorStop(0.83, rgb(base, alpha * 0.27));
   g.addColorStop(1, rgb(base, 0));
   ctx.fillStyle = g;
   ctx.beginPath();
@@ -384,12 +385,13 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
     let dayTop: Color = tone(tone([104, 183, 248], [120, 142, 166], overcast), [148, 178, 200], fog);
     let dayMid: Color = tone(tone([166, 208, 242], [172, 190, 206], overcast), [182, 204, 218], fog);
     let dayLow: Color = tone(tone([230, 240, 248], [226, 234, 241], overcast), [224, 235, 242], fog);
-    const dayBase: Color = [246, 250, 252];
+    const dayBase: Color = dark ? [15, 30, 49] : [224, 240, 250];
     if (dark) {
       dayTop = tone(dayTop, [22, 34, 48], 0.84);
       dayMid = tone(dayMid, [22, 34, 48], 0.86);
       dayLow = tone(dayLow, [22, 34, 48], 0.9);
     }
+    const twilight = dark ? night * 0.14 : night;
     const nightTop = tone([92, 114, 143], [86, 104, 128], overcast * 0.45);
     const nightUpper = tone([124, 147, 176], [116, 134, 158], overcast * 0.45);
     const nightMid = tone([159, 177, 198], [152, 168, 184], overcast * 0.4);
@@ -398,13 +400,13 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
 
     ctx.save();
     ctx.globalAlpha = clamp(s.city);
-    const stop044 = tone(tone(dayMid, dayLow, 0.75), nightLow, night);
-    const stop072 = tone(dayLow, nightBase, night);
-    const stop100 = tone(dayBase, nightBase, night);
+    const stop044 = tone(tone(dayMid, dayLow, 0.75), nightLow, twilight);
+    const stop072 = tone(dayLow, nightBase, twilight);
+    const stop100 = tone(dayBase, nightBase, twilight);
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, rgb(tone(dayTop, nightTop, night)));
-    sky.addColorStop(0.2, rgb(tone(tone(dayTop, dayMid, 0.5), nightUpper, night)));
-    sky.addColorStop(0.34, rgb(tone(dayMid, nightMid, night)));
+    sky.addColorStop(0, rgb(tone(dayTop, nightTop, twilight)));
+    sky.addColorStop(0.2, rgb(tone(tone(dayTop, dayMid, 0.5), nightUpper, twilight)));
+    sky.addColorStop(0.34, rgb(tone(dayMid, nightMid, twilight)));
     sky.addColorStop(0.44, rgb(stop044));
     sky.addColorStop(0.72, rgb(stop072));
     sky.addColorStop(1, rgb(stop100));
@@ -468,14 +470,14 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
         cloudBase = tone(cloudBase, [34, 46, 62], 0.7);
       }
       for (let layer = 0; layer < 2; layer++) {
-        const shadeK = layer ? 0.62 : 1;
-        const top = tone(cloudTop, cloudBase, layer ? 0.36 : 0);
+        const shadeK = layer ? 0.88 : 1;
+        const top = tone(cloudTop, cloudBase, layer ? 0.09 : 0);
         const bottom = cloudBase;
-        const layerSpeed = layer ? 24 : 13;
+        const layerSpeed = layer ? 26 : 11;
         for (let i = 0; i < 6; i++) {
           const x = ((i * 190 + (layer ? 150 : 30) + drift * layerSpeed) % (W + 300)) - 150;
-          const y = (layer ? 108 : 56) + (i % 2) * 15 + 3 * Math.sin(elapsed * 0.68 + i);
-          const size = (layer ? 1.55 : 1.02) * (0.86 + (i % 2) * 0.22);
+          const y = (layer ? 92 : 44) + (i % 2) * 13 + 5 * Math.sin(elapsed * 0.52 + i);
+          const size = (layer ? 1.14 : 0.94) * (0.86 + (i % 2) * 0.22);
           cloudBank(ctx, x, y, size, top, bottom, strength * (layer ? 0.9 : 0.62) * shadeK);
         }
       }
@@ -528,6 +530,14 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = mist;
     ctx.fillRect(0, LANDMARK_MIST_TOP, W, H - LANDMARK_MIST_TOP);
 
+    // Broad reflected colour under the sheet, below all text. The light follows
+    // the weather transition, so the glass stays tinted on still frames too.
+    const lightX = 396 + 144 * Math.sin(drift * 0.22);
+    glow(lightX, 492, 396, 235, dark ? [66,124,166] : [108,194,232], dark ? .23 : .28);
+    glow(731, 215 + 74*Math.sin(drift*.35), 236, 300,
+      dark ? [141,122,201] : tone([255,220,177],[150,171,238],overcast), dark ? .22 : .44);
+    glow(23, 472, 249, 221, dark ? [35,107,121] : [117,216,205], dark ? .18 : .22);
+
     /* 雾：覆盖全窗的柔雾带，夜间为冷灰蓝 */
     if (fog > 0.01) {
       const fogColor: Color = dark
@@ -557,28 +567,55 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
       if (!a && !snow) return;
       const py = -20 + ((y + fall * v) % 1) * (H + 40);
       const slope = 0.085 + s.wind * 0.21 + s.squall * 0.48 + Math.sin(drift * 0.8) * 0.036;
-      const px = 16 + x * (W - 32) - (py - H * 0.45) * slope;
+      // Reserve one in four foreground particles for the clear space over the landmarks.
+      const foreground = i % 4 === 0;
+      const px = foreground ? 139 + x*125 - (py-125)*slope
+        : 16 + x * (W - 32) - (py - H * 0.45) * slope;
       const side = px <= 300 ? 1 : Math.max(0.32, clamp(1 - (px - 300) / 760));
       // 左栏下半区纵向渐隐：雨雪在「未来六小时」上方自然停住
       const lowMask = px <= 300 ? clamp((RAIN_FADE_END - py) / (RAIN_FADE_END - RAIN_FADE_START)) : 1;
-      const mask = clamp(py / 24) * side * lowMask;
+      // Keep the title and main temperature quiet. Let the window over the skyline carry the rain.
+      const openSky = clamp((px - 104) / 56);
+      const mask = clamp(py / 24) * side * lowMask * (0.17 + 0.83 * openSky);
+      if (mask < 0.005) return;
       if (a) {
-        const length = (15 + s.rain * 0.1) * (0.7 + z * 0.8);
+        const length = (9 + s.rain * 0.095) * (0.7 + z * 0.86);
         // 白天雨丝更轻透（0.28–0.45），夜里保留冷银亮度
         const streak = night > 0.5 ? 0.62 + 0.34 * z : 0.28 + 0.17 * z;
-        ctx.strokeStyle = rgb(z < 0.28 ? rainLight : rainBase, a * mask * streak);
-        ctx.lineWidth = 1.1 + z * 1.25;
+        ctx.strokeStyle = rgb(z < 0.28 || dark ? rainLight : rainBase, a * mask * streak * (1 + 0.34 * openSky));
+        ctx.lineWidth = 0.66 + z * 1.12;
         ctx.beginPath();
         ctx.moveTo(px, py);
         ctx.lineTo(px - length * slope, py + length);
         ctx.stroke();
       }
       if (snow) {
-        const ox = px + Math.sin(elapsed * 0.8 + i) * 9;
+        const ox = px + Math.sin(elapsed * (0.75 + v * 0.48) + i) * (8+z*13);
         disk(ox, py, 1.2 + z * 1.9, rgb([103, 155, 198], snow * mask * 0.45));
         disk(ox, py, 1 + z * 1.75, rgb([255, 255, 255], snow * mask * 0.96));
       }
     });
+
+    // Small refractive beads collect over the skyline. Their specular rim fades
+    // before each drop resets. No extra timer or canvas reads.
+    if (s.rain > 0 && mode !== 'gentle') {
+      const count = Math.min(16, s.rain * density * 0.14);
+      for (let i=0; i<count; i++) {
+        const {x,y,z}=drops[i];
+        const phase=(y+elapsed*(0.16+0.12*z))%1;
+        const a=clamp(count-i)*clamp(phase*7)*clamp((1-phase)*5);
+        const bx=156+sparkle(x,i)*96;
+        const by=40+z*76+Math.pow(phase,3)*54;
+        const radius=(1.7+z*2.15)*(0.65+0.55*phase);
+        ctx.save();
+        ctx.translate(bx,by);
+        ctx.scale(1,1+phase*phase*.68);
+        disk(0,0,radius,rgb([48,97,138],a*.3));
+        disk(0,.2*radius,radius*.77,rgb([187,226,255],a*.56));
+        disk(-radius*.26,-radius*.44,radius*.29,rgb([255,255,255],a*.94));
+        ctx.restore();
+      }
+    }
 
     /* 台风风线 */
     if (s.squall > 0.01) {
@@ -595,7 +632,7 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
     }
 
     /* 夜间：在左栏顶部用柔和的白光提亮，保证深色文字可读，不出现硬边矩形 */
-    if (night > 0.01) {
+    if (!dark && night > 0.01) {
       glow(104, 68, 320, 118, [246, 250, 253], 0.68 * night);
       glow(196, 116, 190, 86, [246, 250, 253], 0.32 * night);
     }
@@ -607,7 +644,7 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
       veil.addColorStop(0.62, 'rgba(251,253,254,.16)');
       veil.addColorStop(1, 'rgba(251,253,254,0)');
       ctx.fillStyle = veil;
-      ctx.fillRect(COLUMN_LEFT, 0, COLUMN_WIDTH, H);
+      ctx.fillRect(0, 0, COLUMN_LEFT + COLUMN_WIDTH, H);
       glow(88, 150, 150, 88, [255, 255, 255], 0.24 * (1 - night * 0.5));
     }
     ctx.restore();

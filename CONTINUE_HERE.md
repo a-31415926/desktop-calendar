@@ -1,3 +1,11 @@
+# 桌面日历 V14.35
+
+当前开发分支 [feature/glass-v14-35](https://github.com/a-31415926/desktop-calendar/tree/feature/glass-v14-35)。[安装与版本说明](INSTALL-V14.35.md) · [Windows 发行版](https://github.com/a-31415926/desktop-calendar/releases/tag/v14.35)
+
+延续 [V14.34 的改动](previews/v14.31/PROGRESS.md)。本次只调整天气渲染、玻璃反光和休班配色，未改数据源与弹窗逻辑。检查 2027 年 2 月 5–13 日放假、14 日补班、浅深主题、110% 字号和系统减少动画。玻璃效果在 calendarGlass.css、useGlassLight.ts，天气绘制在 cityRenderer.ts。运行 Node 测试后按分支对应的 Windows 工作流打包。
+
+---
+
 # 桌面日历续开发入口
 
 **V14.30 · 2026-12-15**　[当前分支](https://github.com/a-31415926/desktop-calendar/tree/feature/city-weather-v14-30) · [安装与版本说明](INSTALL-V14.30.md) · [发行版](https://github.com/a-31415926/desktop-calendar/releases/tag/v14.30)

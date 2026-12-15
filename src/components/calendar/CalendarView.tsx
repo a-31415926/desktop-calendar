@@ -23,6 +23,8 @@ import './subs/calendarWeatherHero.css';
 import './subs/calendarV1431.css';
 import './subs/calendarV1433.css';
 import './subs/calendarV1434.css';
+import './subs/calendarGlass.css';
+import {useGlassLight} from './useGlassLight.ts';
 
 /** 主日历浮窗 / 桌面日历壳子的可配置项 */
 export interface CalendarViewProps {
@@ -66,6 +68,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
 }) => {
   /** 聚合后的日历视图模型，供上下文与各子组件共享。 */
   const {size,text,motion} = useCalendarAppearance();
+  const calendarPane=useGlassLight(active && motion!=='static');
   const [weather,setWeather]=useState<WeatherData|null>(null);
   const model = useCalendarViewModel({
     enableDrag,
@@ -103,7 +106,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
           <aside className="calendar-wide-weather" aria-label="天气与出行参考">
             <CalendarWeather selectedDate={model.headerProps.selectedDate} selected={selected} data={weather} setData={setWeather} clock={clock} setClock={setClock}/>
           </aside>
-          <main className="calendar-wide-calendar" aria-label="月历和今日宜忌">
+          <main ref={calendarPane} className="calendar-wide-calendar" aria-label="月历和今日宜忌">
             <CalendarMonthNav />
             <CalendarMonthGrid />
             <div data-calendar-footer data-no-month-scroll><CalendarFooter /></div>
@@ -116,4 +119,3 @@ const CalendarView: React.FC<CalendarViewProps> = ({
 };
 
 export default CalendarView;
-

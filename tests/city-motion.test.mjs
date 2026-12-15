@@ -43,3 +43,14 @@ test('sun, rain and snow animate while static mode stays still',()=>{
     assert.deepEqual(c,d);
   }
 });
+
+test('rain intensity keeps increasing in rich mode, and the glass beads only appear with rain',()=>{
+  const paths=(code,mode)=>frames(code,mode)[0];
+  const lines=(code)=>paths(code,'rich').filter(p=>p[0]==='line').length;
+  assert.ok(lines(305)<lines(306));
+  assert.ok(lines(306)<lines(307));
+  const beads=(mode)=>paths(305,mode).filter(p=>p[0]==='arc').length;
+  assert.ok(beads('standard')>beads('gentle'));
+  assert.ok(beads('rich')>beads('standard'));
+  assert.equal(paths(104,'standard').filter(p=>p[0]==='arc').length,beads('gentle'));
+});

@@ -1,0 +1,168 @@
+/* A single glass sheet over the rendered sky, with a narrow moving rim. */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme] {
+  --glass-top:rgba(255,255,255,.62);
+  --glass-base:rgba(242,250,255,.39);
+  --edge:rgba(255,255,255,.76);
+  --shine:rgba(255,255,255,.95);
+  --reflection:rgba(255,255,255,.37);
+  --shadow:rgba(39,79,113,.12);
+  --facet:linear-gradient(140deg, var(--reflection),transparent 32%,transparent 69%,var(--reflection)),
+    linear-gradient(175deg,var(--glass-top),var(--glass-base));
+  --depth:inset 0 1px 1px var(--shine),inset 1px 0 1px var(--edge),inset 0 -1px 2px var(--reflection),0 4px 12px -5px var(--shadow);
+  --rest-fill:#ccefe0;
+  --rest-edge:#94cdb3;
+  --rest-ink:#105f48;
+  --work-fill:#ffded6;
+  --work-edge:#edaca0;
+  --work-ink:#892e25;
+  --focus:#1678d3;
+  --cell-muted:#637689;
+  border-radius:18px!important;
+  & [data-month-grid] {isolation:isolate}
+  & .calendar-wide-header {border:0;background:none!important}
+  & .calendar-wide-columns {overflow:visible}
+  & .cw-hour-controls {white-space:nowrap;flex-shrink:0}
+  & .cw-glance[data-reference] .cw-glance-heading {font-size:11.5px;letter-spacing:-.2px}
+  & .cw-glance[data-reference] .cw-hour-controls {gap:0}
+  & .cw-glance .cw-glance-heading {flex-wrap:wrap;row-gap:3px}
+  & .cw-glance .cw-glance-heading>.cw-hour-controls {margin-left:auto}
+  & .cw-glance .cw-metrics {justify-content:space-evenly}
+  & .cw-glance .cw-metrics:has(.is-stale,[data-aqi-risk=moderate],[data-aqi-risk=light],[data-aqi-risk=heavy],[data-aqi-risk=severe]) .cw-metric-sep {display:none}
+  & .cw-glance .cw-metrics:has(.is-stale,[data-aqi-risk=moderate],[data-aqi-risk=light],[data-aqi-risk=heavy],[data-aqi-risk=severe]) .cw-glance-air {flex-basis:100%;text-align:center}
+  & .cw-glance .cw-metrics .cw-glance-air {text-shadow:none}
+  & .cw-glance .cw-glance-forecast {border-radius:17px!important}
+  & .calendar-wide-calendar::before {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    z-index:-1; background:radial-gradient(160px circle at var(--lx,30%) var(--ly,0%),var(--reflection),transparent);
+    border-radius:inherit; opacity:0; transition:opacity .23s ease;
+  }
+  & .calendar-wide-calendar[data-lit]::before {opacity:.52}
+  & [data-month-grid] [data-day-cell]:focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
+  & .cw-glance .cw-glance-forecast .cw-glance-hour>span {letter-spacing:-.25px}
+  & .calendar-wide-columns .calendar-wide-weather .cw-glance:not([data-busy-layout],[data-reference],[data-failure]) {gap:14px}
+  & .calendar-wide-weather .cw-glance[data-failure=cached] {gap:3px}
+  & .calendar-wide-weather .cw-glance[data-failure=cached] .cw-glance-alert-official {opacity:1}
+  & .calendar-wide-weather .cw-glance[data-failure=cached] .cw-sun-times {display:none}
+  & .calendar-wide-weather .cw-glance[data-busy-layout] .cw-glance-forecast {padding:5px 3px!important}
+  & .calendar-wide-weather .cw-glance[data-busy-layout] .cw-glance-hour .cw-icon {height:22px;flex-basis:22px}
+  & .calendar-wide-weather .cw-glance[data-busy-layout] .cw-glance-hour {gap:1px!important}
+  & .calendar-wide-calendar {
+    isolation:isolate;
+    position:relative;
+    border-radius:21px;
+    border:1px solid var(--edge)!important;
+    background:var(--facet)!important;
+    box-shadow:var(--depth),0 6px 20px -8px var(--shadow)!important;
+    backdrop-filter:blur(13px) saturate(145%);
+  }
+  & .calendar-wide-calendar::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    border-radius:inherit; padding:2px; opacity:0;
+    background:radial-gradient(135px circle at var(--lx,30%) var(--ly,0%),#fff,rgba(181,235,255,.76) 38%,transparent 100%);
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    transition:opacity 230ms ease;
+  }
+  & .calendar-wide-calendar[data-lit]::after {opacity:1}
+  & .calendar-wide-header button,
+  & [data-month-nav] button:not(.calendar-back-today),
+  & .cw-glance :is(.cw-metrics,.cw-rain-block,.cw-glance-forecast) {
+    background:var(--facet)!important;
+    box-shadow:var(--depth)!important;
+    border:1px solid var(--edge)!important;
+    backdrop-filter:blur(10px) saturate(150%);
+    border-radius:14px!important;
+  }
+  & .calendar-wide-header button, & [data-month-nav] button:not(.calendar-back-today) {
+    border-radius:999px!important;color:var(--text-main)!important;
+  }
+  & .cw-glance .cw-rain-block {border-left:3px solid #5388b4!important}
+  & .cw-glance .cw-rain-block[data-rain-wet=true] {border-left-color:#ce8d22!important}
+  & .cw-glance .cw-glance-forecast {padding:14px 4px 13px!important;gap:10px!important}
+  & .cw-glance .cw-glance-heading {padding:0 5px}
+  & .cw-glance .cw-glance-hour {gap:7px!important}
+  & .cw-glance .cw-glance-hour .cw-icon {width:30px;flex-basis:30px;height:30px}
+  & .cw-glance .cw-glance-hour small.cw-prob-zero {opacity:1;color:var(--text-sec)}
+  & .cw-glance .cw-glance-hour>span {font-size:11.5px}
+  & .cw-glance .cw-metrics .cw-metric {white-space:nowrap}
+  & .cw-glance .cw-glance-heading>span:first-child {text-wrap:balance}
+  & .cw-glance .cw-metrics {padding:9px 7px!important;flex-wrap:wrap;font-size:calc(11.5px * var(--reading))!important}
+  & .cw-glance .cw-metrics .cw-metric {font-size:inherit!important}
+  & .calendar-wide-weather .cw-glance {padding:3px 10px 0 6px;gap:10px}
+  & .cw-glance .cw-sun-times {padding:3px 7px;border:none;}
+  & .cw-glance:is([data-busy-layout],[data-reference],[data-failure]) {
+    gap:5px;
+    & .cw-glance-forecast {padding:6px 3px!important;gap:5px!important}
+    & .cw-glance-hour {gap:2px!important}
+    & .cw-metrics {padding:5px 6px!important}
+  }
+  & [data-month-grid] [data-day-cell]:is([data-day-kind=rest],[data-day-kind=festival]) {
+    --tile:var(--rest-fill);--tile-edge:var(--rest-edge);--tile-ink:var(--rest-ink);
+  }
+  & [data-month-grid] [data-day-cell][data-day-kind=work] {
+    --tile:var(--work-fill);--tile-edge:var(--work-edge);--tile-ink:var(--work-ink);
+  }
+  & [data-month-grid] [data-day-cell][data-day-kind]:not([aria-current=date]) {
+    background:linear-gradient(152deg,var(--reflection),transparent 70%),var(--tile)!important;
+    border:1px solid var(--tile-edge)!important;
+    border-radius:12px!important;
+    box-shadow:inset 0 1px var(--reflection);
+    opacity:1!important;
+    &:hover {box-shadow:inset 0 0 0 1px var(--tile-edge),0 2px 5px var(--shadow)}
+    &:not([data-selected=true]):not([data-other-month]) [data-date-number],
+    &[data-weekend=true]:not([data-selected=true]):not([data-other-month]) [data-date-number],
+    & :is([data-date-number],[data-lunar-day]) {
+      color:var(--tile-ink)!important;
+      opacity:1!important;
+    }
+    &[data-selected=true] {box-shadow:inset 0 0 0 2px var(--focus)!important;border-color:transparent!important}
+  }
+  & [data-month-grid] [data-day-cell][aria-current=date] {
+    background:linear-gradient(160deg,#2588ce,#085495)!important;
+    box-shadow:inset 0 1px 2px #b6e2ff,0 3px 9px #1565a834!important;
+  }
+  & [data-month-grid] [data-day-cell][aria-current=date] :is([data-date-number],[data-lunar-day]) {color:white!important}
+  & [data-month-grid] [data-day-kind=work] [data-holiday-badge] {background:#bc3c32!important;border-color:#b4362c!important}
+  & [data-month-grid] :is([data-day-kind=rest],[data-day-kind=festival]) [data-holiday-badge] {background:#137454!important;color:#fff!important;border-color:#0c694c!important}
+  & [data-month-grid] [data-other-month]:not([data-day-kind]):not([aria-current=date]) {opacity:.74}
+  & [data-month-grid] [data-other-month]:not([data-day-kind]):not([aria-current=date]) :is([data-date-number],[data-lunar-day]) {color:var(--cell-muted)!important}
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] {
+  --glass-top:rgba(44,67,90,.64);
+  --glass-base:rgba(19,36,56,.63);
+  --edge:rgba(208,230,255,.25);
+  --shine:rgba(230,248,255,.32);
+  --reflection:rgba(185,224,250,.09);
+  --shadow:rgba(0,9,24,.32);
+  --rest-fill:#17483f;
+  --rest-edge:#367562;
+  --rest-ink:#a3f3cc;
+  --work-fill:#553035;
+  --work-edge:#975458;
+  --work-ink:#ffcbc1;
+  --focus:#85ceff;
+  --cell-muted:#a6bbce;
+  --weekend:#ffada0;
+  &[data-weather-scene="neutral"] {background:#162638!important}
+  & .cw-metrics .cw-glance-air {text-shadow:none}
+  & .calendar-wide-weather .cw-glance-alert {color:#ffe4bc;background:#583f28!important}
+  & .calendar-wide-weather .cw-glance-alert-official {color:#ffe7e3;background:#62363c!important}
+  & .calendar-wide-weather .cw-metrics .cw-glance-air:is([data-aqi-risk=moderate],[data-aqi-risk=heavy],[data-aqi-risk=severe]) {color:#ffe1dc!important}
+  & .cw-place-picker :is(svg,path) {stroke:#a5cdee}
+  & .cw-glance .cw-rain-summary {color:#d6ecff!important}
+  & .cw-glance .cw-rain-note {color:#b9d4ed!important}
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme] {
+    --facet:var(--card-bg);
+    & :is(.calendar-wide-calendar,.cw-glance-forecast,.cw-metrics,.cw-rain-block,.calendar-wide-header button,[data-month-nav] button) {
+      backdrop-filter:none!important;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-calendar-shell][data-v1434]:not([data-motion=static]) :is(.calendar-wide-header button,[data-month-nav] button,[data-day-cell]) {
+    transition:transform .17s ease,box-shadow .17s ease;
+    &:active {transform:scale(.95)}
+  }
+}
