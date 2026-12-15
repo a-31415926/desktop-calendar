@@ -44,6 +44,8 @@ test('Chinese weather codes keep rain/snow labels and visibly different motion',
     assert.ok(light.seconds > moderate.seconds && moderate.seconds > heavy.seconds);
     assert.equal(precipitationMotion(codes[2], false).count, 0);
   }
+  // Full-window scene: light rain must drift gently instead of racing across in under a second.
+  assert.ok(precipitationMotion(305).seconds >= 2 && precipitationMotion(305).seconds <= 2.6);
   assert.equal(weatherCode(305)[0], '小雨');
   assert.equal(weatherCode(306)[0], '中雨');
   assert.equal(weatherCode(307)[0], '大雨');

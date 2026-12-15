@@ -1,10 +1,10 @@
-name: Build desktop calendar V14.31 weather scenes and place roles
+name: Build desktop calendar V14.32 gentler rain motion
 on:
   push:
     branches: [feature/weather-clarity-v14-31]
   workflow_dispatch:
 concurrency:
-  group: weather-clarity-v14-31-${{ github.ref }}
+  group: weather-clarity-v14-32-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -43,17 +43,17 @@ jobs:
           New-Item -ItemType Directory -Force delivery | Out-Null
           $original = Get-ChildItem 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe' | Select-Object -First 1
           if (-not $original -or $original.Length -lt 1000000) { throw 'NSIS installer missing or unexpectedly small' }
-          Copy-Item $original.FullName 'delivery/DesktopCalendar-V14.31-Setup-x64.exe'
+          Copy-Item $original.FullName 'delivery/DesktopCalendar-V14.32-Setup-x64.exe'
           New-Item -ItemType Directory -Force delivery/native-qa | Out-Null
           Copy-Item 'src-tauri/target/x86_64-pc-windows-msvc/release/DesktopCalendarFusion.exe' delivery/native-qa/
           Copy-Item 'THIRD_PARTY_WEATHER.md' delivery
-          Copy-Item 'INSTALL-V14.31.md' delivery
+          Copy-Item 'INSTALL-V14.32.md' delivery
           "Commit: ${{ github.sha }}`nRun: ${{ github.run_id }}`nTarget: x86_64-pc-windows-msvc`nInstaller: NSIS" | Set-Content delivery/BUILD.txt
           Get-FileHash delivery/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content delivery/SHA256SUMS.txt
-          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path 'delivery/DesktopCalendar-V14.31-Setup-x64.exe'))
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path 'delivery/DesktopCalendar-V14.32-Setup-x64.exe'))
           if ($bytes[0] -ne 0x4d -or $bytes[1] -ne 0x5a) { throw 'Installer is not a Windows executable' }
           $bundle = Get-Content 'src-tauri/tauri.conf.json' -Raw | ConvertFrom-Json
-          if ($bundle.version -ne '1.1.31') { throw "Unexpected bundle version $($bundle.version)" }
+          if ($bundle.version -ne '1.1.32') { throw "Unexpected bundle version $($bundle.version)" }
           $frontend = Get-ChildItem 'dist' -Recurse -File | Select-String -Pattern 'QWEATHER_API_KEY\s*[:=]\s*["''][0-9a-fA-F]{32}' -List
           if ($frontend) { throw 'Looks like an API key was baked into the frontend bundle' }
       - uses: actions/upload-artifact@v4
@@ -74,19 +74,19 @@ jobs:
         with:
           name: desktop-calendar-v14-31-windows-x64
           path: delivery
-      - name: Check installer and publish V14.31
+      - name: Check installer and publish V14.32
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $installer = Get-Item 'delivery/DesktopCalendar-V14.31-Setup-x64.exe'
+          $installer = Get-Item 'delivery/DesktopCalendar-V14.32-Setup-x64.exe'
           $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash
           if ((Get-Content 'delivery/SHA256SUMS.txt' -Raw).Trim() -ne "$hash  $($installer.Name)") { throw 'Installer checksum mismatch' }
           $build = Get-Content 'delivery/BUILD.txt'
           if ($build -notcontains "Commit: $env:GITHUB_SHA" -or $build -notcontains "Run: $env:GITHUB_RUN_ID") { throw 'Unexpected build' }
-          gh release view v14.31 *> $null
-          if ($LASTEXITCODE -eq 0) { Write-Host 'Release v14.31 already exists; skipping republish.'; exit 0 }
-          gh release create v14.31 $installer.FullName delivery/SHA256SUMS.txt delivery/BUILD.txt delivery/THIRD_PARTY_WEATHER.md delivery/INSTALL-V14.31.md --target "$env:GITHUB_SHA" --title "桌面日历天气 V14.31 · 整窗天气场景与地点角色" --notes-file delivery/INSTALL-V14.31.md
+          gh release view v14.32 *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host 'Release v14.32 already exists; skipping republish.'; exit 0 }
+          gh release create v14.32 $installer.FullName delivery/SHA256SUMS.txt delivery/BUILD.txt delivery/THIRD_PARTY_WEATHER.md delivery/INSTALL-V14.32.md --target "$env:GITHUB_SHA" --title "桌面日历天气 V14.32 · 小雨与降水节奏修正" --notes-file delivery/INSTALL-V14.32.md
           if ($LASTEXITCODE -ne 0) { throw 'Release failed' }

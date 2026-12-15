@@ -15,9 +15,9 @@ test('frontend reposition stays flush with taskbar even after size or DPI change
   for(const factor of [.82,.91,1]){const size={width:Math.round(776*factor),height:Math.round(596*factor)};const p=popupPosition(area,size,dpi);assert.equal(p.y+size.height,y+1032);assert.equal(p.x+size.width,area.position.x+area.size.width);}
  }
 });
-test('ordinary cloud conditions have no sun and light rain/showers are quicker and more visible',()=>{
+test('ordinary cloud conditions have no sun and light rain/showers are gentle yet visible',()=>{
  for(const code of [1,2,101,102,151,152])assert.equal(weatherCode(code)[1],'cloud');
  assert.equal(weatherCode(103)[1],'cloud-sun');
- const rain=precipitationMotion(305),shower=precipitationMotion(300);assert.ok(rain.count>=16&&rain.seconds<=1.1);assert.ok(shower.count>rain.count&&shower.seconds<rain.seconds);
+ const rain=precipitationMotion(305),shower=precipitationMotion(300);assert.ok(rain.count>=16&&rain.seconds>=2&&rain.seconds<=2.6);assert.ok(shower.count>rain.count&&shower.seconds<rain.seconds);
  assert.equal(precipitationMotion(300,false).count,0);
 });
