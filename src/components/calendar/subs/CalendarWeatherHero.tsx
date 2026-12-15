@@ -6,9 +6,9 @@ import {
 } from '../../../weather/model.ts';
 import type {selectedForecast} from '../../../weather/selectedForecast.ts';
 
-interface CalendarWeatherHeroProps { selected:ReturnType<typeof selectedForecast>; loading:boolean; selectedDate: Dayjs; data: WeatherData | null; error: string; actions: ReactNode; stale: boolean; failureTitle?: string }
+interface CalendarWeatherHeroProps { selected:ReturnType<typeof selectedForecast>; loading:boolean; selectedDate: Dayjs; data: WeatherData | null; error: string; actions: ReactNode; stale: boolean; failureTitle?: string; notice?: string; badgeOverride?: string }
 
-export default function CalendarWeatherHero({ selected, loading, selectedDate, data, error, actions, stale, failureTitle }: CalendarWeatherHeroProps) {
+export default function CalendarWeatherHero({ selected, loading, selectedDate, data, error, actions, stale, failureTitle, notice, badgeOverride }: CalendarWeatherHeroProps) {
   const selectedKey = selectedDate.format('YYYY-MM-DD');
   const {available,isToday,isPast,rainNow,high,low,probability,index:dayIndex}=selected;
   const daily = data?.forecast?.daily;
@@ -25,7 +25,7 @@ export default function CalendarWeatherHero({ selected, loading, selectedDate, d
   const emptyNote = isPast || loading || failed ? '' : needsSetup ? '请在天气设置中配置和风天气'
     : end && selectedKey>end ? `预报已更新至 ${Number(end.slice(5,7))}月${Number(end.slice(8))}日` : '';
   // 右侧不再常驻「天气」字样；只在这天有状态需要说明时显示徽标。
-  const badge = isPast ? '历史日期' : failed ? '更新失败' : stale ? '数据已过期' : isToday ? '' : `${selectedDate.format('M月D日')}预报`;
+  const badge = badgeOverride ?? (isPast ? '历史日期' : failed ? '更新失败' : stale ? '数据已过期' : isToday ? '' : `${selectedDate.format('M月D日')}预报`);
   const badgeTone = failed || stale ? 'warn' : 'muted';
 
   const split=dayIndex>=0&&(daily?.probability_day?.[dayIndex]!=null||daily?.probability_night?.[dayIndex]!=null);
@@ -36,6 +36,7 @@ export default function CalendarWeatherHero({ selected, loading, selectedDate, d
           {actions}
           {badge && <span className="wh-badge" data-tone={badgeTone}>{badge}</span>}
         </div>
+        {notice && <div className="cw-date-notice" role="status">{notice}</div>}
         <div className="wh-primary" aria-live="polite" aria-atomic="true">
           <strong data-long={displayCondition.length>4||undefined}>{displayCondition}</strong>
           {available && currentTemp!=null && <span className="wh-temperature">{number(currentTemp, '°')}</span>}

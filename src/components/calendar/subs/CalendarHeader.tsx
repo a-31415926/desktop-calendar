@@ -119,7 +119,7 @@ function CalendarHeader(): ReactElement {
       {(showThemeButton || showPinButton || showSettingsButton || showCloseButton) && (
         <div className={styles.headerActions}>
           <Dropdown overlayClassName={"calendar-appearance-menu ap-"+theme} menu={menu} trigger={['click']} placement="bottomRight">
-            <button type="button" className={styles.headerBtn} aria-label="日历菜单" title="窗口大小、文字、动画、天气与设置"><EllipsisOutlined/></button>
+            <button type="button" className={styles.headerBtn} aria-label="日历菜单"><EllipsisOutlined/></button>
           </Dropdown>
           {showCloseButton && (
             <Tooltip title="收起">

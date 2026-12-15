@@ -143,3 +143,21 @@
 - 提交 `63767ee` 推送 `feature/weather-clarity-v14-31`；Actions 运行 **49470487105**：`build-windows` 与 `publish-windows` 全部步骤成功（约 5 分半）。
 - Release **v14.33**（target `63767ee`，非草稿）：`DesktopCalendar-V14.33-Setup-x64.exe` **1,719,555 字节**，SHA256 `7ac94b9af23423327cf6f67d999f2e2f2d5d95d2428571b506ac6397f08f9398`，与资产 `SHA256SUMS.txt` 完全一致；文件头 `4D 5A`。工作区根目录保存下载副本，旧 V14.32 副本已删除。同时停用 V14.32 工作流的推送触发（仅保留手动），避免旧版本校验在新版本提交上误报失败。
 - 下载：https://github.com/a-31415926/desktop-calendar/releases/download/v14.33/DesktopCalendar-V14.33-Setup-x64.exe
+
+## V14.34 体验与视觉统一修复（2026-12-15，基于 `63767ee`）
+
+针对 7 张截图反馈逐条修复：
+
+1. **回到今天悬停白板**：`calendarV1433.css` 悬停选择器改为 `[data-month-nav] button:not(.calendar-back-today):hover:not(:disabled)`；V14.34 单独补 `button.calendar-back-today` 渐变蓝底（`#3493e6→#1b74c2`）与 `:hover` 提亮（`#3fa0ee→#1f7fce`）+ 白字与 `span` 颜色；删除 `CalendarMonthNav` 外层与 `CalendarHeader` 菜单按钮上重叠的原生 `title`。
+2. **免悬停直出**：`0%` 概率改为 `opacity: .82; color:#6d8295; font-weight:500`（V14.33 文件同步改掉 0.22）；`>0%` 改深蓝 `#0f5f9f` 加粗 700；`.cw-metrics` 加浅白半透明玻璃衬底（`rgba(255,255,255,.68/.42)`、1px 白边、10px 圆角、内高光、blur(10px)），风况/UV 文字加深，深色与 reduced-transparency 兜底。
+3. **地标被卡片遮挡**：`cityRenderer.ts` 去掉 `SILHOUETTE_LIFT=-16`，改为 `LANDMARK_BASE_Y=190`、`LANDMARK_RIGHT=257`，上海/商丘/通用城镇按 `0.56 / 0.62 / 0.58` 缩放后放进温度右侧（上海顶约 y=63、右缘 257；商丘城楼顶约 y=120），平台 `landmark()` 统一 translate+scale；地平线柔雾改为 `LANDMARK_MIST_TOP=156 → LANDMARK_MIST_SOLID=194` 完全覆盖，下方指标与小时区背后保持干净。
+4. **超范围日期左栏空白**：新增 `src/weather/dateNotice.ts`（`holidayDayIndex` / `dateStatusLabel` / `monthDayLabel` / `dateNoticeLabel`），例：`1月1日 元旦节 · 假期第1天 · 暂无该日预报（仅支持至12月21日）`。`CalendarWeather.tsx` 增加 `reference`（今日 `selectedForecast` + `currentRain`）与 `referenceMode`；无预报日期改用 `view=reference`、`viewDate=today`，Hero 增加 `notice` 提示卡与 `badgeOverride="今日实况参考"`，`data-reference` 时 Hero 自适应高度；小时标题显示「今日实况参考 · 未来六小时」。`CalendarView.tsx` 的 `skyFor` 改用 `sceneSelected`（超范围时取今日），天空、城市剪影与 `data-weather-scene` 不再变中性灰。
+5. **左右分割与卡片不统一**：V14.34 降低右侧 `.calendar-wide-calendar` 白底（`.44→.54`）、去掉 `-14px 0 30px -22px` 重投影、改 `1px rgba(255,255,255,.34)` 柔线；`.cw-glance-alert` 与 `.cw-rain-block` 共用一套玻璃（白玻璃底 + 1px 白边 + 左侧 3px 色条、10px 圆角、blur(10px)），仅左条颜色区分（冷蓝/琥珀/红橙）；小时区 `.cw-glance-forecast` 不再弹性拉伸（`flex:0 0 auto`）、heading `margin:0`、hours `height:auto; align-items:start`、hour `justify-content:flex-start`，消除标题与时间行之间空洞。
+6. **休 / 班显著化**：角标加大到 16px / 10.5px 粗体；休 = `#0d6e43` 字 + `#d4f2e3` 底 + `#8fd3b3` 边；班 = 白字 + 实心红 `#d94848`；休/节日日期格加 `rgba(212,242,227,.52)` 浅绿铺底与边框，日期数字/农历转深绿；周末规则排除 `data-day-kind="work"`，调休周末日期改回 `#1f3448`（深色 `#e2effb`）。
+
+### 测试与验收
+- 新增 `tests/v1434.test.mjs`（8 项）：提示文案与假期第 N 天、今日实况参考与天空回退、地标几何（缩放/右缘/顶部/柔雾）、回到今天 hover 与原生 title 清理、0% 可读性与指标玻璃、卡片统一/标题贴紧/面板融合、休班标记与周末调色区分、样式加载顺序与兜底。
+- 更新 `tests/v1433.test.mjs` 中被 V14.34 取代的渲染器/透明度断言与 `view.isToday` 渲染条件。
+- `node --experimental-strip-types --test tests/*.test.mjs`：**111 / 111 通过**；`npx tsc --noEmit` 通过；`npm run build` 通过。
+- 预览：`preview-v3` 重新编译 `cityRenderer.ts` 并截图 `shots/v1434-rain.png` / `v1434-night.png`，确认地标位于左栏上方右侧、下缘在柔雾内收尾、右下区域无剪影；组件级真实缩放截图仍未做（harness 为简化 UI）。
+- 版本升至 `1.1.34`；新增 `INSTALL-V14.34.md`、`.github/workflows/build-weather-clarity-v14-34.yml`；停用 V14.33 工作流推送触发（仅手动）。

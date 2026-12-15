@@ -84,7 +84,7 @@ function CalendarMonthNav(): ReactElement {
   }, [onNextMonth, onPrevMonth]);
 
   return (
-    <div className={styles.calendarNav} data-month-nav title="在月份标题上滚轮换月">
+    <div className={styles.calendarNav} data-month-nav>
       <div className={styles.navTitle}>
         {panelMonth.year()}年{panelMonth.month() + 1}月
       </div>

@@ -22,8 +22,19 @@ const COLUMN_WIDTH = 252;
 const FADE_FROM = 228;
 const FADE_TO = 258;
 const BASE = 338;
-/** V14.33：建筑整体略微上移，让「未来六小时」落在柔和的地平线雾带之上。 */
-const SILHOUETTE_LIFT = -16;
+/**
+ * V14.34：地标不再放在左栏中下部（会被降水/低温卡片挡住），
+ * 而是缩小后移到温度数字右侧的开阔天空（x≈108–256，y≈70–190），
+ * 底部在地平线雾带里柔和收尾，下方卡片背后保持干净。
+ */
+const LANDMARK_BASE_Y = 190;
+const LANDMARK_RIGHT = 257;
+const LANDMARK_SHANGHAI = { scale: 0.56, anchorRight: 258 };
+const LANDMARK_SHANGQIU = { scale: 0.62, anchorRight: 256 };
+const LANDMARK_TOWN = { scale: 0.58, anchorRight: 258 };
+/** 地平线柔雾从 156 开始，到 194 完全盖住地标底座 */
+const LANDMARK_MIST_TOP = 156;
+const LANDMARK_MIST_SOLID = 194;
 /** V14.33：左栏雨雪在小时区上方纵向渐隐，避免划过折线、降水概率与日出日落。 */
 const RAIN_FADE_START = 260;
 const RAIN_FADE_END = 304;
@@ -486,27 +497,36 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
       ctx.restore();
     }
 
-    /* 城市剪影：上海 / 商丘 / 其他城市；整体略微上移，底部交给柔雾收尾 */
+    /* 城市剪影：缩小后放进温度右侧的开阔天空（x≈108–256，y≈70–190） */
     const ink: Color = dark ? [140, 170, 202] : tone([50, 78, 102], [34, 50, 74], night);
     const showSh = clamp(s.shanghai);
     const showSq = clamp(s.shangqiu);
     const showTown = clamp(1 - showSh - showSq);
-    ctx.save();
-    ctx.translate(0, SILHOUETTE_LIFT);
-    if (showSh > 0.01) skylineShanghai(showSh, ink, night, fog);
-    if (showSq > 0.01) skylineShangqiu(showSq, ink, night, fog);
-    if (showTown > 0.01) skylineTown(showTown, ink, night, fog);
-    ctx.restore();
-    /* 地平线柔雾：用与天空一致的底色在 272→330 渐显，让建筑底座在「未来六小时」上方柔和收尾 */
-    const mist = ctx.createLinearGradient(0, 272, 0, H);
+    const landmark = (skyline: (a: number, c: Color, n: number, f: number) => void, alpha: number, box: { scale: number; anchorRight: number }) => {
+      if (alpha <= 0.01) return;
+      const dx = LANDMARK_RIGHT - box.anchorRight * box.scale;
+      const dy = LANDMARK_BASE_Y - BASE * box.scale;
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.scale(box.scale, box.scale);
+      skyline(alpha, ink, night, fog);
+      ctx.restore();
+    };
+    landmark(skylineShanghai, showSh, LANDMARK_SHANGHAI);
+    landmark(skylineShangqiu, showSq, LANDMARK_SHANGQIU);
+    landmark(skylineTown, showTown, LANDMARK_TOWN);
+    /* 地平线柔雾：从 156 开始渐显、194 完全覆盖，地标底座与云层在这里柔和收尾，
+       下方 AQI / 风况 / 未来六小时及左栏底部背后只留干净天空。 */
+    const mist = ctx.createLinearGradient(0, LANDMARK_MIST_TOP, 0, H);
+    const mistAt = (y: number) => clamp((y - LANDMARK_MIST_TOP) / (H - LANDMARK_MIST_TOP));
     mist.addColorStop(0, rgb(stop044, 0));
-    mist.addColorStop(0.055, rgb(tone(stop044, stop072, 0.17), 0.5));
-    mist.addColorStop(0.117, rgb(tone(stop044, stop072, 0.3), 0.92));
-    mist.addColorStop(0.18, rgb(tone(stop044, stop072, 0.41), 1));
-    mist.addColorStop(0.485, rgb(stop072, 1));
+    mist.addColorStop(mistAt(166), rgb(tone(stop044, stop072, 0.14), 0.36));
+    mist.addColorStop(mistAt(180), rgb(tone(stop044, stop072, 0.34), 0.82));
+    mist.addColorStop(mistAt(LANDMARK_MIST_SOLID), rgb(tone(stop044, stop072, 0.48), 1));
+    mist.addColorStop(mistAt(276), rgb(stop072, 1));
     mist.addColorStop(1, rgb(stop100, 1));
     ctx.fillStyle = mist;
-    ctx.fillRect(0, 272, W, H - 272);
+    ctx.fillRect(0, LANDMARK_MIST_TOP, W, H - LANDMARK_MIST_TOP);
 
     /* 雾：覆盖全窗的柔雾带，夜间为冷灰蓝 */
     if (fog > 0.01) {

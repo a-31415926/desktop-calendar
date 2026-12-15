@@ -1,6 +1,7 @@
 import React, { useState, type CSSProperties } from 'react';
 import { type WeatherData } from '../../weather/model.ts';
 import {currentRain} from '../../weather/currentRain.ts';
+import {dateKey} from '../../weather/model.ts';
 import {sizePercent} from '../../hooks/calender/appearance.ts';
 import {skyFor} from '../../weather/sky.ts';
 import CitySky from './CitySky.tsx';
@@ -21,6 +22,7 @@ import CalendarMonthNav from './subs/CalendarMonthNav.tsx';
 import './subs/calendarWeatherHero.css';
 import './subs/calendarV1431.css';
 import './subs/calendarV1433.css';
+import './subs/calendarV1434.css';
 
 /** 主日历浮窗 / 桌面日历壳子的可配置项 */
 export interface CalendarViewProps {
@@ -81,8 +83,11 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   const weatherState=React.useMemo(()=>({data:weather,clock,rainNow:currentRain(weather,clock)}),[weather,clock]);
   const day=model.headerProps.selectedDate.format('YYYY-MM-DD');
   const selected=React.useMemo(()=>selectedForecast(weather,day,clock,weatherState.rainNow),[weather,day,clock,weatherState.rainNow]);
-  const sky=React.useMemo(()=>skyFor(weather,selected,clock),[weather,selected,clock]);
-  const weatherScene=selected.scene;
+  /** V14.34：浏览超出预报范围的日期时，天空与城市剪影仍按今日实况绘制，左栏不再变成空白。 */
+  const referenceToday=React.useMemo(()=>selectedForecast(weather,dateKey(clock),clock,weatherState.rainNow),[weather,clock,weatherState.rainNow]);
+  const sceneSelected=!selected.isToday&&!selected.available&&referenceToday.available?referenceToday:selected;
+  const sky=React.useMemo(()=>skyFor(weather,sceneSelected,clock),[weather,sceneSelected,clock]);
+  const weatherScene=sceneSelected.scene;
   const theme=model.headerProps.theme;
   const zoom=sizePercent(size);
   const shellStyle={...model.rootProps.style,'--calendar-scale':zoom/100,'--reading':text/100} as CSSProperties;
@@ -90,7 +95,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   return (
     <CalendarViewProvider value={model}>
       <CalendarWeatherContext.Provider value={weatherState}>
-      <div {...model.rootProps} style={shellStyle} data-calendar-shell data-v1431 data-v1433 data-calendar-size={size} data-calendar-layout="wide"
+      <div {...model.rootProps} style={shellStyle} data-calendar-shell data-v1431 data-v1433 data-v1434 data-calendar-size={size} data-calendar-layout="wide"
         data-weather-scene={weatherScene} data-theme={theme} data-motion={motion} data-sky-night={!!sky.night}>
         <CitySky sky={sky} active={active} dark={theme==='dark'} motion={motion} zoom={zoom}/>
         <header className="calendar-wide-header"><CalendarHeader /></header>

@@ -2,6 +2,7 @@ import { ReloadOutlined, CloseOutlined } from '@ant-design/icons';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ageLabel, number, timeLabel, weatherCode, dateKey, timestamp, probabilityLabel,
@@ -10,7 +11,9 @@ import {
 } from '../../../weather/model.ts';
 import { localAir, extraIsFresh, chineseAirBand } from '../../../weather/extras.ts';
 import {weatherAttention,weatherDataIssues} from '../../../weather/calendarWeather.ts';
-import type {selectedForecast} from '../../../weather/selectedForecast.ts';
+import {selectedForecast} from '../../../weather/selectedForecast.ts';
+import {currentRain} from '../../../weather/currentRain.ts';
+import {dateNoticeLabel} from '../../../weather/dateNotice.ts';
 import {panelDetails} from '../../../weather/panelDetails.ts';
 import {dayWeatherFacts,uvIndexLabel} from '../../../weather/dayWeatherFacts.ts';
 import {temperaturePoints} from '../../../weather/sky.ts';
@@ -216,25 +219,42 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
     if (draft) void save(draft, clearKey ? '' : apiKey.trim() || undefined);
   };
 
-  const {hours,rainNow}=selected;
+  /**
+   * V14.34：选到无预报日期（超出预报范围 / 历史日期）时不再清空左栏，
+   * 保留今日实况作参考（当前温度、天气、AQI、风况、小时与天空剪影），
+   * 顶部用紧凑提示卡说明所选日期状态。
+   */
+  const todayKey = dateKey(clock);
+  const todayDate = dayjs(clock);
+  const reference = selectedForecast(data, todayKey, clock, currentRain(data, clock));
+  const referenceMode = !selected.isToday && !selected.available && reference.available;
+  const view = referenceMode ? reference : selected;
+  const viewDate = referenceMode ? todayDate : selectedDate;
+  const viewKey = viewDate.format('YYYY-MM-DD');
+  const forecastDays = data?.forecast?.daily?.time?.filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day)).sort();
+  const forecastEnd = forecastDays?.length ? forecastDays[forecastDays.length - 1] : null;
+  const dateNotice = referenceMode ? dateNoticeLabel(selectedDate, { isPast: selected.isPast, end: forecastEnd }) : null;
+
+  const {hours,rainNow}=view;
   const curve=temperaturePoints(hours);
   const daily=data?.forecast?.daily;
-  const dayRain=daily?.probability_day?.[selected.index],nightRain=daily?.probability_night?.[selected.index];
-  const split=!selected.isToday&&selected.available&&(dayRain!=null||nightRain!=null);
-  const inCurrentHour=(time:string)=>selected.isToday&&timestamp(time)<=clock&&timestamp(time)>clock-3600000;
+  const dayRain=daily?.probability_day?.[view.index],nightRain=daily?.probability_night?.[view.index];
+  const split=!view.isToday&&view.available&&(dayRain!=null||nightRain!=null);
+  const inCurrentHour=(time:string)=>view.isToday&&timestamp(time)<=clock&&timestamp(time)>clock-3600000;
   const heading=hourStart>0&&hours[hourStart]
     ? dateKey(timestamp(hours[hourStart].time)).slice(5).replace('-','/')+' '+timeLabel(hours[hourStart].time)+' 起'
-    : !selected.isToday ? selectedDate.format('M月D日')+'逐小时'
+    : referenceMode ? '今日实况参考 · 未来六小时'
+    : !view.isToday ? selectedDate.format('M月D日')+'逐小时'
     : hours.length>=6&&!inCurrentHour(hours[0].time)?'未来六小时':'逐小时预报';
-  const details=panelDetails(data,selectedDate.format('YYYY-MM-DD'),clock);
-  const facts=dayWeatherFacts(data,selectedDate.format('YYYY-MM-DD'),clock);
+  const details=panelDetails(data,viewKey,clock);
+  const facts=dayWeatherFacts(data,viewKey,clock);
   const wind=windFacts(facts?.wind,facts?.today?data?.forecast?.current?.wind_scale:null,facts?.today?data?.forecast?.current?.wind_direction:null);
   const stale = !!data?.forecast && (!!data.forecastError || clock - data.forecastFetchedAt * 1000 > 45 * 60000);
   const provider = data?.provider ?? config?.settings.provider ?? 'qweather';
   const source = provider === 'qweather' ? '和风天气' : 'Open-Meteo · CC BY 4.0';
-  const attention=selected.isToday?weatherAttention(data,clock):null;
+  const attention=view.isToday?weatherAttention(data,clock):null;
   const showAttention=attention && !(attention.kind==='attention'&&attention.title==='未来两小时预计有降雨');
-  const rawIssues=weatherDataIssues(data,clock,selected.isToday);
+  const rawIssues=weatherDataIssues(data,clock,view.isToday);
   const timestamps=data?.forecast?.fetchedAt;
   const updated=timestamps ? [
     timestamps.current && '实况 '+timeLabel(timestamps.current),
@@ -256,7 +276,7 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
   const air = localAir(data?.extras?.air);
   const airFresh = extraIsFresh(data?.extras?.air, clock, 60 * 60000);
   const band = chineseAirBand(air);
-  const showAir = selected.isToday && !!data?.qweatherConfigured && provider === 'qweather';
+  const showAir = view.isToday && !!data?.qweatherConfigured && provider === 'qweather';
   /**
    * 唯一关键降水结论：本地实况 / 本地短时预报 / 周边雷达三路信号互不覆盖。
    * 实况任何服务商都能给出（Open-Meteo 无和风 Key 时也展示小雨实况）；
@@ -265,7 +285,7 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
   const observedAvailable = !!data?.forecast?.current;
   const nowcastAvailable = provider === 'qweather' && !!data?.qweatherConfigured && rainIsFresh(data, clock);
   const rainBlock = rainSummary(rainNow, {
-    isToday: selected.isToday,
+    isToday: view.isToday,
     observedAvailable,
     nowcastAvailable,
     dryTitle: details.rain,
@@ -275,15 +295,15 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
   const rainAmber = rainBlock?.tone === 'observed' && (severeRain(rainNow) || attention?.kind === 'official');
 
   return (
-    <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel aria-label="常驻地点与出行天气">
-      <CalendarWeatherHero selected={selected} loading={busy&&!data} selectedDate={selectedDate} data={data} error={issue || ''} stale={stale} failureTitle={failure.mode==='empty'?failureInfo.title:undefined} actions={
+    <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel data-reference={referenceMode||undefined} aria-label="常驻地点与出行天气">
+      <CalendarWeatherHero selected={view} loading={busy&&!data} selectedDate={viewDate} data={data} error={issue || ''} stale={stale} failureTitle={failure.mode==='empty'?failureInfo.title:undefined} notice={dateNotice ?? undefined} badgeOverride={referenceMode ? '今日实况参考' : undefined} actions={
         <div className="cw-actions">
           <label className="cw-place-picker"><PlacePin/>{placeRole && <span className="cw-role-tag">{placeRole}</span>}<select aria-label="天气地点" value={config?.settings.selected??0} disabled={!config||saving} onChange={event=>{if(config){void save({...config.settings,selected:Number(event.target.value)});}}}>
             {config?config.settings.locations.map((item,index)=><option key={index} value={index}>{placeOptionLabel(item)}</option>):<option>{placeOptionLabel(place)}</option>}
           </select><svg className="cw-place-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></label>
         </div>
       }/>
-      <div className="cw-glance" data-failure={failure.mode==='cached'?'cached':undefined} data-busy-layout={!!(showAttention||(dataIssues.length&&selected.isToday))||undefined} data-daily-only={!selected.isToday&&selected.available&&!hours.length||undefined}>
+      <div className="cw-glance" data-failure={failure.mode==='cached'?'cached':undefined} data-reference={referenceMode||undefined} data-busy-layout={!!(showAttention||(dataIssues.length&&view.isToday))||undefined} data-daily-only={!view.isToday&&view.available&&!hours.length||undefined}>
         {failure.mode==='cached' && (
           <div className="cw-failure-bar" role="status">
             <span className="cw-failure-bar-text">更新失败，当前显示 {timeLabel(failure.at ?? 0)} 的数据</span>
@@ -311,13 +331,13 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
             {attention && showAttention && (
               <div className={'cw-glance-alert cw-glance-alert-'+attention.kind} title={attention.title+' · '+attention.detail} role="status">
                 <span className="cw-glance-alert-mark">{attention.kind==='official'?'⚠':'●'}</span>
-                <span>{attention.kind==='official'?'官方预警 · ':!selected.isToday?'今日提醒 · ':''}{attention.title}</span>
+                <span>{attention.kind==='official'?'官方预警 · ':!view.isToday?'今日提醒 · ':''}{attention.title}</span>
               </div>
             )}
-            {!selected.isPast && dataIssues.length>0 && (selected.available||hours.length>0) && (
+            {!view.isPast && dataIssues.length>0 && (view.available||hours.length>0) && (
               <div className="cw-glance-status" role="status">{dataIssues.join(' · ')}</div>
             )}
-            {selected.isToday&&rainBlock&&<div className="cw-rain-block" data-rain-tone={rainBlock.tone} data-rain-wet={rainAmber||undefined}><p className="cw-rain-summary">{rainBlock.title}</p>{rainBlock.note&&<p className="cw-rain-note">{rainBlock.note}</p>}</div>}
+            {view.isToday&&rainBlock&&<div className="cw-rain-block" data-rain-tone={rainBlock.tone} data-rain-wet={rainAmber||undefined}><p className="cw-rain-summary">{rainBlock.title}</p>{rainBlock.note&&<p className="cw-rain-note">{rainBlock.note}</p>}</div>}
             {(showAir || facts || wind.level!=null) && (
               <div className="cw-metrics" aria-label="空气质量、风况与紫外线">
                 {showAir && (
@@ -358,9 +378,9 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
                   </div>
                 ))}
               </div>
-            </div>:selected.available&&!data?.forecast?.sectionErrors?.hourly&&<p className="cw-glance-empty">{selected.empty}</p>}
-            {!selected.isToday&&selected.available&&!hours.length&&selected.high!=null&&selected.low!=null&&
-              <div className="cw-range"><span>昼夜温差</span><strong>{number(selected.high-selected.low,'°')}</strong></div>}
+            </div>:view.available&&!data?.forecast?.sectionErrors?.hourly&&<p className="cw-glance-empty">{view.empty}</p>}
+            {!view.isToday&&view.available&&!hours.length&&view.high!=null&&view.low!=null&&
+              <div className="cw-range"><span>昼夜温差</span><strong>{number(view.high-view.low,'°')}</strong></div>}
             {details.sun&&<div className="cw-sun-times"><span>日出 <strong>{details.sun.rise}</strong></span><span>日落 <strong>{details.sun.set}</strong></span></div>}
           </>
         )}

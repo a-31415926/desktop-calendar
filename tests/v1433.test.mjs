@@ -55,7 +55,7 @@ test('rain block: observed rain is independent of QWeather; amber only for sever
   assert.match(weather, /const nowcastAvailable = provider === 'qweather' && !!data\?\.qweatherConfigured && rainIsFresh\(data, clock\);/);
   assert.match(weather, /observedAvailable,\s*nowcastAvailable,/);
   assert.match(weather, /severeRain\(rainNow\) \|\| attention\?\.kind === 'official'/);
-  assert.match(weather, /\{selected\.isToday&&rainBlock&&<div className="cw-rain-block"/);
+  assert.match(weather, /\{view\.isToday&&rainBlock&&<div className="cw-rain-block"/);
   assert.doesNotMatch(weather, /selected\.isToday&&data\?\.qweatherConfigured&&rainBlock/);
   assert.match(weather, /h\.probability > 0 \? undefined : 'cw-prob-zero'/);
 });
@@ -65,9 +65,10 @@ test('renderer: lighter day rain, lower-left fade-out, lifted skyline with horiz
   assert.match(renderer, /const RAIN_FADE_START = 260;/);
   assert.match(renderer, /const RAIN_FADE_END = 304;/);
   assert.match(renderer, /const lowMask = px <= 300 \? clamp\(\(RAIN_FADE_END - py\) \/ \(RAIN_FADE_END - RAIN_FADE_START\)\) : 1;/);
-  assert.match(renderer, /const SILHOUETTE_LIFT = -16;/);
-  assert.match(renderer, /ctx\.translate\(0, SILHOUETTE_LIFT\)/);
-  assert.match(renderer, /const mist = ctx\.createLinearGradient\(0, 272, 0, H\)/);
+  // V14.34 supersedes the lift/mist geometry: landmarks sit in the open sky right of the temperature.
+  assert.match(renderer, /const LANDMARK_BASE_Y = 190;/);
+  assert.match(renderer, /const LANDMARK_MIST_TOP = 156;/);
+  assert.match(renderer, /const mist = ctx\.createLinearGradient\(0, LANDMARK_MIST_TOP, 0, H\)/);
   assert.match(renderer, /function cloudPuff/);
   assert.match(renderer, /createRadialGradient\(0, -0\.28, 0\.05, 0, 0, 1\)/);
   const bank = renderer.slice(renderer.indexOf('function cloudBank'), renderer.indexOf('export function cityRenderer'));
@@ -92,7 +93,7 @@ test('V14.33 liquid glass layer loads after V14.31 and covers panel, capsules, t
   assert.match(css, /--weekend:\s*#e7a9a2/);
   assert.match(css, /\.cw-rain-block\[data-rain-tone="observed"\]:not\(\[data-rain-wet="true"\]\)\s*\{[^}]*border-left:\s*3px solid #3b78ad/s);
   assert.match(css, /\.wh-temperature\s*\{[^}]*font-size:\s*calc\(42px \* var\(--reading, 1\)\)/s);
-  assert.match(css, /small\.cw-prob-zero\s*\{[^}]*opacity:\s*0\.22/s);
+  assert.match(css, /small\.cw-prob-zero\s*\{[^}]*opacity:\s*0\.82/s);
   assert.match(css, /prefers-reduced-transparency:\s*reduce/);
   assert.match(css, /\[data-theme="dark"\] \.calendar-wide-calendar/);
 });

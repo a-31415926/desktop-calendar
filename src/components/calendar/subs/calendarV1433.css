@@ -93,7 +93,7 @@
   backdrop-filter: blur(10px) saturate(160%);
   transition: background 180ms ease, box-shadow 180ms ease;
 }
-[data-calendar-shell][data-calendar-layout="wide"][data-v1433] [data-month-nav] button:hover:not(:disabled) {
+[data-calendar-shell][data-calendar-layout="wide"][data-v1433] [data-month-nav] button:not(.calendar-back-today):hover:not(:disabled) {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.56)) !important;
   box-shadow:
     inset 0 1px 0 #fff,
@@ -285,9 +285,9 @@
   margin-top: 1px;
 }
 [data-calendar-shell][data-calendar-layout="wide"][data-v1433] .cw-glance .cw-glance-hour small.cw-prob-zero {
-  opacity: 0.22;
-  font-weight: 400;
-  color: #6f8496;
+  opacity: 0.82;
+  font-weight: 500;
+  color: #6d8295;
 }
 [data-calendar-shell][data-calendar-layout="wide"][data-v1433][data-theme="dark"] .cw-glance .cw-glance-hour small.cw-prob-zero {
   color: #8fa5b8;

@@ -1,0 +1,317 @@
+/* V14.34 | 体验修复：回到今天悬停、0% 可见度、指标行玻璃衬底、左右融合、
+   左栏卡片统一、小时标题贴紧、休/班醒目标记、超范围日期提示与今日实况参考。
+   所有规则挂在 [data-v1434] 下，在 calendarV1433.css 之后加载。 */
+
+/* ---------- 1. 左右融合：去掉白墙与重投影，降低右侧白底厚度 ---------- */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .calendar-wide-calendar {
+  background:
+    linear-gradient(138deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.16) 26%, rgba(255, 255, 255, 0.02) 52%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, rgba(251, 253, 255, 0.44), rgba(244, 249, 253, 0.54)) !important;
+  -webkit-backdrop-filter: blur(15px) saturate(160%) brightness(1.03);
+  backdrop-filter: blur(15px) saturate(160%) brightness(1.03);
+  border-left: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 1px 0 0 rgba(255, 255, 255, 0.24) !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] .calendar-wide-calendar {
+  background:
+    linear-gradient(138deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.025) 32%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(20, 32, 45, 0.58), rgba(18, 30, 42, 0.72)) !important;
+  border-left-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 1px 0 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+/* ---------- 2. 「回到今天」悬停保持蓝底白字 ---------- */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-nav] button.calendar-back-today,
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-nav] button.calendar-back-today:not(:disabled) {
+  background: linear-gradient(180deg, #3493e6, #1b74c2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  color: #fff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    0 2px 7px rgba(23, 111, 184, 0.3) !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-nav] button.calendar-back-today:hover:not(:disabled),
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-nav] button.calendar-back-today:focus-visible {
+  background: linear-gradient(180deg, #3fa0ee, #1f7fce) !important;
+  border-color: rgba(255, 255, 255, 0.62) !important;
+  color: #fff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    0 3px 10px rgba(23, 111, 184, 0.36) !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-nav] button.calendar-back-today span {
+  color: #fff !important;
+}
+
+/* ---------- 3. 左栏卡片统一：低温提醒 / 降水结论同一套轻薄玻璃 ---------- */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance-alert,
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-rain-block {
+  box-sizing: border-box;
+  border-top: 1px solid rgba(255, 255, 255, 0.66) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.66) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.66) !important;
+  border-left-width: 3px !important;
+  border-left-style: solid !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.36)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 8px rgba(24, 56, 88, 0.07) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+}
+/* 左侧 3px 色条是两种卡片唯一的表情差异：冷蓝 / 琥珀 / 官方红橙 */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-rain-block[data-rain-tone="observed"]:not([data-rain-wet="true"]) {
+  border-left-color: #3b78ad !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-rain-block[data-rain-tone="forecast"] {
+  border-left-color: #4f7fa9 !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-rain-block[data-rain-tone="near"] {
+  border-left-color: #8299ad !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-rain-block[data-rain-tone="near-amber"],
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-rain-block[data-rain-wet="true"] {
+  border-left-color: #cc9b40 !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance-alert {
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 9px !important;
+  max-height: none !important;
+  border-left-color: #c9952f !important;
+  background: linear-gradient(180deg, rgba(255, 252, 246, 0.68), rgba(250, 240, 222, 0.42)) !important;
+  color: #5a4417;
+  font-size: calc(11px * var(--reading, 1));
+  line-height: 1.45;
+  font-weight: 600;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance-alert-official {
+  border-left-color: #c85c43 !important;
+  background: linear-gradient(180deg, rgba(255, 247, 245, 0.7), rgba(255, 233, 229, 0.44)) !important;
+  color: #7d2f22;
+}
+
+/* ---------- 4. AQI / 风况 / UV 指标行：浅白玻璃衬底，免悬停直出 ---------- */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-metrics {
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0;
+  padding: 5px 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.68) !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.42)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 2px 8px rgba(24, 56, 88, 0.08) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+  color: #233f58 !important;
+  font-size: 11px !important;
+  line-height: 16px !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-metrics .cw-glance-air {
+  font-weight: 650;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-metrics .cw-fact-wind {
+  color: #214864 !important;
+  font-weight: 650;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-metrics .cw-fact-uv {
+  color: #58482f !important;
+  font-weight: 650;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-metric-sep {
+  background: rgba(70, 96, 118, 0.32);
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] .cw-metrics {
+  background: linear-gradient(180deg, rgba(42, 62, 84, 0.68), rgba(30, 46, 64, 0.54)) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #e2effb !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] .cw-metrics .cw-fact-wind {
+  color: #d9ecfb !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] .cw-metrics .cw-fact-uv {
+  color: #e8dfc9 !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] .cw-metrics .cw-glance-air {
+  color: var(--text-main) !important;
+}
+
+/* ---------- 5. 降水概率：0% 柔和不隐身，>0% 深蓝加粗 ---------- */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance .cw-glance-hour small.cw-prob-zero {
+  opacity: 0.82;
+  color: #6d8295;
+  font-weight: 500;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance .cw-glance-hour small:not(.cw-prob-zero) {
+  color: #0f5f9f !important;
+  font-weight: 700;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] .cw-glance .cw-glance-hour small.cw-prob-zero {
+  color: #93a8b9;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] .cw-glance .cw-glance-hour small:not(.cw-prob-zero) {
+  color: #9fd4ff !important;
+}
+
+/* ---------- 6. 小时区：标题紧贴时间行，内容从顶部排布 ---------- */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance .cw-glance-forecast {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  gap: 2px !important;
+  padding-top: 3px !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance .cw-glance-heading {
+  margin: 0 !important;
+  line-height: 15px;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance .cw-glance-hours {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  align-items: start !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance .cw-glance-hour {
+  justify-content: flex-start !important;
+  gap: 1px !important;
+  padding: 1px 0 !important;
+}
+
+/* ---------- 7. 休 / 班 角标与放假铺底 ---------- */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-holiday-badge] {
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  line-height: 15px;
+  padding: 0 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 2px rgba(20, 45, 68, 0.14);
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-kind="rest"] [data-holiday-badge],
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-kind="festival"] [data-holiday-badge] {
+  background: #d4f2e3 !important;
+  border-color: #8fd3b3 !important;
+  color: #0d6e43 !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-kind="work"] [data-holiday-badge] {
+  background: #d94848 !important;
+  border-color: #d94848 !important;
+  color: #fff !important;
+  box-shadow: 0 1px 3px rgba(150, 30, 30, 0.3);
+}
+/* 放假日期格：极淡浅绿铺底，连休几天一眼扫出（今天与选中态保持各自强调样式） */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-cell][data-day-kind="rest"]:not([aria-current="date"]):not([data-selected="true"]),
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-cell][data-day-kind="festival"]:not([aria-current="date"]):not([data-selected="true"]) {
+  background: rgba(212, 242, 227, 0.52) !important;
+  border-color: rgba(143, 211, 179, 0.42) !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-cell][data-day-kind="rest"]:not([aria-current="date"]):not([data-selected="true"]):hover,
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-cell][data-day-kind="festival"]:not([aria-current="date"]):not([data-selected="true"]):hover {
+  background: rgba(196, 235, 214, 0.72) !important;
+}
+/* 放假日期数字与农历统一为深绿，不再混入周末红 */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-cell][data-day-kind="rest"]:not([data-other-month]):not([aria-current="date"]):not([data-selected="true"]):not([data-day-kind="work"]) [data-date-number],
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-cell][data-day-kind="festival"]:not([data-other-month]):not([aria-current="date"]):not([data-selected="true"]):not([data-day-kind="work"]) [data-date-number] {
+  color: #0e5f43 !important;
+  font-weight: 650;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-cell]:is([data-day-kind="rest"], [data-day-kind="festival"]):not([aria-current="date"]):not([data-selected="true"]) [data-lunar-day] {
+  color: #3f7a64 !important;
+}
+/* 调休上班的周末：日期数字回到工作日深色，不再显示周末红 */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-cell][data-weekend="true"]:not([data-other-month]):not([aria-current="date"]):not([data-selected="true"]):not([data-day-kind="festival"]):not([data-day-kind="work"]) [data-date-number] {
+  color: var(--weekend) !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] [data-month-grid] [data-day-cell][data-weekend="true"][data-day-kind="work"]:not([data-other-month]):not([aria-current="date"]):not([data-selected="true"]) [data-date-number] {
+  color: #1f3448 !important;
+  font-weight: 600;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] [data-month-grid] [data-day-cell][data-weekend="true"][data-day-kind="work"]:not([data-other-month]):not([aria-current="date"]):not([data-selected="true"]) [data-date-number] {
+  color: #e2effb !important;
+}
+
+/* ---------- 8. 超范围 / 历史日期：紧凑提示卡 + 今日实况参考 ---------- */
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-date-notice {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-left: 3px solid #5a91b8;
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.46));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 8px rgba(24, 56, 88, 0.08);
+  -webkit-backdrop-filter: blur(9px) saturate(150%);
+  backdrop-filter: blur(9px) saturate(150%);
+  color: #274a64;
+  font-size: calc(11px * var(--reading, 1));
+  font-weight: 500;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .calendar-weather[data-reference] .calendar-weather-hero {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .calendar-weather[data-reference] .wh-content {
+  height: auto !important;
+  padding-bottom: 8px;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434] .calendar-weather[data-reference] .wh-badge {
+  background: rgba(23, 111, 184, 0.12);
+  border: 1px solid rgba(23, 111, 184, 0.24);
+  color: #155f9c;
+  font-weight: 600;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] .cw-date-notice {
+  border-color: rgba(255, 255, 255, 0.18);
+  border-left-color: #6aa9dc;
+  background: linear-gradient(180deg, rgba(42, 62, 84, 0.68), rgba(30, 46, 64, 0.54));
+  color: #d9ecfb;
+}
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme="dark"] .calendar-weather[data-reference] .wh-badge {
+  background: rgba(135, 198, 255, 0.14);
+  border-color: rgba(135, 198, 255, 0.28);
+  color: #cfe6fa;
+}
+
+/* ---------- 9. 适配：减少透明度 / 深色 ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  [data-calendar-shell][data-calendar-layout="wide"][data-v1434] .calendar-wide-calendar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(248, 251, 253, 0.94) !important;
+  }
+  [data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-metrics,
+  [data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance-alert,
+  [data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-rain-block,
+  [data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-date-notice {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-metrics {
+    background: rgba(248, 251, 253, 0.94) !important;
+  }
+  [data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-glance-alert {
+    background: rgba(252, 246, 234, 0.96) !important;
+  }
+  [data-calendar-shell][data-calendar-layout="wide"][data-v1434] .cw-date-notice {
+    background: rgba(248, 251, 253, 0.94) !important;
+  }
+}
