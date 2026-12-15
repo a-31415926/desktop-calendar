@@ -15,7 +15,7 @@ assert.equal(panelDetails(d,'2026-10-20',now).sun,null);
 test('short-term rain never turns missing, stale or malformed measurements into dry weather',()=>{
  const d=fixture();assert.match(panelDetails(d,day,now).rain,/暂无可靠数据/);
  d.minutelyFetchedAt=now/1000;d.minutely={updateTime:new Date(now).toISOString(),minutely:[{fxTime:new Date(now+300000).toISOString(),precip:'0'}]};
- assert.match(panelDetails(d,day,now).rain,/数据不足/);
+ assert.match(panelDetails(d,day,now).rain,/数据不足/);assert.equal(panelDetails(d,day,now).rainConclusive,false);
  d.minutely.minutely[0].precip='';assert.match(panelDetails(d,day,now).rain,/数据不完整/);
  d.minutely.minutely[0].precip='1';assert.match(panelDetails(d,day,now).rain,/附近可能有降水/);
  d.rainError='失败';assert.match(panelDetails(d,day,now).rain,/暂无可靠数据/);
@@ -43,7 +43,7 @@ test('dry forecast requires continuous five-minute coverage from now through two
   }));
   d.minutelyFetchedAt = now / 1000;
   d.minutely = { updateTime: new Date(now).toISOString(), minutely: [...points].reverse() };
-  assert.match(panelDetails(d, day, now).rain, /未来两小时预计无降水/);
+  assert.match(panelDetails(d, day, now).rain, /未来两小时预计无降水/);assert.equal(panelDetails(d,day,now).rainConclusive,true);
   for (const gap of [0, 11, 23]) {
     d.minutely.minutely = points.filter((_, i) => i !== gap).concat(points[1]);
     assert.doesNotMatch(panelDetails(d, day, now).rain, /两小时预计无降水/);

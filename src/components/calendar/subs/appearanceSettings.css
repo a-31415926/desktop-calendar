@@ -1,14 +1,102 @@
-.calendar-appearance {display:grid;gap:10px;padding:6px 2px;min-width:236px;max-width:360px;font:13px/1.4 "Segoe UI Variable Text","Microsoft YaHei UI",sans-serif;cursor:default;}
-.calendar-appearance :is(.ap-preset,.ap-options,.ap-range) {display:flex;align-items:center;gap:5px;}
-.calendar-appearance button {font:inherit;border-radius:6px;padding:4px 6px;flex:1;border:1px solid #8a99a755;background:#879db00d;color:inherit;white-space:nowrap;cursor:pointer;}
-.calendar-appearance button:hover {background:#659cc226;}
-.calendar-appearance button[aria-pressed=true] {background:#156eb5;border-color:#156eb5;color:white;}
-.calendar-appearance .ap-options>span {margin-right:6px;}
-.calendar-appearance .ap-preset button:last-child {flex:1.5;}
-.calendar-appearance input {flex:1;width:100px;min-width:40px;accent-color:#1974b7;}
-.calendar-appearance output {width:38px;font-variant-numeric:tabular-nums;text-align:right;}
-.calendar-appearance small {font-size:12px;opacity:.85;}
-.calendar-appearance-menu .ant-dropdown-menu-item:first-child {background:transparent!important;cursor:default;}
-.calendar-appearance-menu.ap-dark .ant-dropdown-menu {background:#192b3d;color:#e1effa;}
-.calendar-appearance-menu.ap-dark .ant-dropdown-menu-item {color:#e1effa;}
-.calendar-appearance-menu.ap-dark .ant-dropdown-menu-item:hover {background:#29445b;}
+.calendar-appearance-menu {
+  --menu-bg:linear-gradient(145deg,#f7fcffed,#e7f2fcec);
+  --menu-ink:#193650;
+  --menu-sub:#465f78;
+  --rim:#ffffffdc;
+  --hover:#4195dc18;
+  --track:#abc7dd58;
+  --mark:#156bb0;
+  --shadow:#204e7533;
+  --thumb:#fff;
+  font-family:"Segoe UI Variable Text","Microsoft YaHei UI",sans-serif;
+}
+.calendar-appearance-menu.ap-dark {
+  --menu-bg:linear-gradient(145deg,#263e57f5,#14283eee);
+  --menu-ink:#eef7ff;
+  --menu-sub:#bfd7ec;
+  --rim:#c4e1ff42;
+  --hover:#9acfff22;
+  --track:#07162570;
+  --mark:#2178bf;
+  --shadow:#00112066;
+  --thumb:#a0d3ff;
+}
+.calendar-appearance-menu .ant-dropdown-menu {
+  padding:7px!important;
+  background:var(--menu-bg)!important;
+  color:var(--menu-ink)!important;
+  border:1px solid var(--rim);
+  border-radius:18px!important;
+  box-shadow:inset 0 1px 1px var(--rim),0 8px 26px var(--shadow)!important;
+  backdrop-filter:blur(22px) saturate(155%);
+}
+.calendar-appearance-menu .ant-dropdown-menu .ant-dropdown-menu-item {
+  padding:8px 10px!important;
+  border-radius:11px!important;
+  color:var(--menu-ink)!important;
+  font:13px/1.5 "Segoe UI Variable Text","Microsoft YaHei UI",sans-serif;
+}
+.calendar-appearance-menu .ant-dropdown-menu .ant-dropdown-menu-item:is(:hover,.ant-dropdown-menu-item-active) {background:var(--hover)!important}
+.calendar-appearance-menu:not(.place-menu) .ant-dropdown-menu .ant-dropdown-menu-item:first-child {
+  cursor:default;background:transparent!important;padding:4px 5px 0!important;
+}
+.calendar-appearance-menu .ant-dropdown-menu-item-icon {color:var(--menu-sub)}
+.calendar-appearance {
+  display:grid;gap:11px;padding:2px 1px 12px;margin-bottom:4px;
+  border-bottom:1px solid var(--track);width:258px;cursor:default;
+  color:var(--menu-ink);font-size:13px;
+}
+.calendar-appearance :is(.ap-preset,.ap-options,.ap-range) {display:flex;align-items:center;gap:4px}
+.calendar-appearance :is(.ap-preset,.ap-options) {
+  border-radius:12px;padding:3px;background:var(--track);
+}
+.calendar-appearance button {
+  font:inherit;border-radius:9px;padding:4px 5px;flex:1;border:0;
+  background:transparent;color:inherit;white-space:nowrap;cursor:pointer;
+}
+.calendar-appearance button:hover {background:var(--hover)}
+.calendar-appearance button[aria-pressed=true] {
+  background:linear-gradient(155deg,#278ad4,var(--mark));
+  box-shadow:inset 0 1px 1px #ffffff65,0 2px 6px var(--shadow);color:#fff;
+}
+.calendar-appearance .ap-options>span {margin:0 6px;color:var(--menu-sub)}
+.calendar-appearance .ap-preset button:last-child {flex:1.5;color:var(--menu-sub)}
+.calendar-appearance .ap-range {padding:0 5px;gap:10px}
+.calendar-appearance input[type=range] {
+  appearance:none;flex:1;width:100px;min-width:40px;margin:0;cursor:pointer;
+  border-radius:8px;height:5px;background-color:var(--track);
+  background-image:linear-gradient(95deg,#4586d3,#2898e4);background-repeat:no-repeat;
+}
+.calendar-appearance input::-webkit-slider-thumb {
+  appearance:none;width:15px;height:15px;border-radius:50%;border:1px solid #477ba544;
+  background:var(--thumb);box-shadow:0 1px 4px #0c385e4f;
+}
+.calendar-appearance output {width:38px;font-variant-numeric:tabular-nums;text-align:right;color:var(--menu-sub)}
+.calendar-appearance small {font-size:12px;line-height:16px;color:var(--menu-sub);padding-left:5px}
+.place-menu .ant-dropdown-menu {min-width:175px}
+.place-menu .ant-dropdown-menu .ant-dropdown-menu-item-selected {background:var(--hover)!important}
+.place-menu-row {display:flex;gap:8px;align-items:center;max-width:220px}
+.place-menu-row b {font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.place-menu-row span:first-child {border-radius:8px;background:var(--track);padding:2px 6px;font-size:11px;max-width:82px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.place-menu-row span:last-child {margin-left:auto;font-size:15px;font-weight:700}
+@keyframes calendarMenuOpen {
+  from {opacity:0;transform:translateY(var(--enter,-6px)) scale(.98)}
+  to {opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .calendar-appearance-menu:not(.motion-static) .ant-dropdown-menu {
+    animation:calendarMenuOpen .19s cubic-bezier(.2,.72,.25,1);
+    transform-origin:top center;
+  }
+  .calendar-appearance-menu.ant-dropdown-placement-topLeft .ant-dropdown-menu {--enter:6px;transform-origin:bottom left}
+  .calendar-appearance-menu:not(.motion-static) .calendar-appearance button {transition:background-color .16s,color .16s,box-shadow .16s}
+  [data-calendar-shell]:not([data-motion=static]) .cw-place-caret {transition:transform .18s ease}
+}
+.calendar-appearance-menu.motion-static, .calendar-appearance-menu.motion-static * {animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce) {
+  .calendar-appearance-menu, .calendar-appearance-menu * {animation:none!important;transition:none!important}
+}
+@media (prefers-reduced-transparency:reduce) {
+  .calendar-appearance-menu .ant-dropdown-menu {backdrop-filter:none;background:#f1f7fd!important}
+  .calendar-appearance-menu.ap-dark .ant-dropdown-menu {background:#1c334a!important}
+}

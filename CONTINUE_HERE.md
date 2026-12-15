@@ -1,3 +1,11 @@
+# 桌面日历 V14.37
+
+当前开发分支 [feature/smooth-v14-37](https://github.com/a-31415926/desktop-calendar/tree/feature/smooth-v14-37)。[安装说明](INSTALL-V14.37.md) · [Windows 下载](https://github.com/a-31415926/desktop-calendar/releases/download/v14.37/DesktopCalendar-V14.37-Setup-x64.exe)
+
+从 V14.36 继续。天气面板常驻风速和出行参考，降水覆盖不足时保留实况信号。选日动画只作用于局部内容，玻璃容器、位置栏和标题不参与淡入。菜单见 appearanceSettings.css，天空色调插值在 sky.ts 与 cityRenderer.ts。检查 95% 窗口、110% 文字、深浅外观、无动画、连续选日及菜单关闭。
+
+---
+
 # 桌面日历 V14.36
 
 当前开发分支 [feature/date-glass-v14-36](https://github.com/a-31415926/desktop-calendar/tree/feature/date-glass-v14-36)。[安装说明](INSTALL-V14.36.md) · [Windows 下载](https://github.com/a-31415926/desktop-calendar/releases/download/v14.36/DesktopCalendar-V14.36-Setup-x64.exe)

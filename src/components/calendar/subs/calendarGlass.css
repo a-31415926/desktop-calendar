@@ -248,3 +248,60 @@
 @media (prefers-reduced-motion:reduce) {
   [data-calendar-shell][data-v1434] :is([data-day-cell],.calendar-weather-atmosphere) {transition:none!important}
 }
+
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme] .calendar-wide-weather {
+  & button.cw-place-picker {
+    padding:4px 7px;min-height:25px;line-height:16px;cursor:pointer;
+    border-radius:12px;background:var(--facet);border:1px solid var(--edge);
+    box-shadow:inset 0 1px 1px var(--shine);margin:0;
+  }
+  & button.cw-place-picker:is(:hover,.ant-dropdown-open) {box-shadow:var(--depth)}
+  & .cw-place-picker.ant-dropdown-open .cw-place-caret {transform:rotate(180deg)}
+  & .cw-place-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .cw-place-picker:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+  & .wh-place-row .cw-actions {justify-content:flex-start}
+  & .wh-content {display:grid;grid-template-rows:28px 43px 20px;align-content:start;gap:3px}
+  & .wh-place-row {height:28px}
+  & .wh-primary {height:43px;align-items:baseline;white-space:nowrap}
+  & .wh-meta {line-height:17px}
+  & .cw-glance .cw-metrics {row-gap:5px;overflow:visible;flex-shrink:0}
+  & .cw-metrics :is(.cw-wind-guide,.cw-uv-guide) {
+    display:flex;align-items:center;justify-content:space-between;flex:1 0 100%;flex-wrap:wrap;
+    font-size:calc(11.5px * var(--reading));line-height:16px;gap:2px 4px;
+    color:var(--text-sec);white-space:normal;min-width:0;
+  }
+  & .cw-metrics .cw-wind-guide {
+    border-top:1px solid var(--line);padding-top:5px;
+  }
+  & .cw-wind-guide span:first-child {display:inline-flex;align-items:center;gap:4px}
+  & .cw-wind-guide svg {width:14px;height:14px;stroke:var(--accent);stroke-width:1.6;fill:none;stroke-linecap:round}
+  & .cw-wind-guide b {font-variant-numeric:tabular-nums;color:var(--text-main);font-weight:600}
+  & .cw-wind-guide span:last-child {flex-basis:100%;color:var(--text-main)}
+  & .cw-wind-guide:is([data-wind-risk=attention],[data-wind-risk=high]) span:last-child {font-weight:650;color:var(--work-ink)}
+  & .cw-glance:not([data-daily-only]) {gap:8px!important}
+  & .cw-glance:not([data-daily-only]) .cw-glance-forecast {padding:9px 4px!important;gap:6px!important}
+  & .cw-glance:not([data-daily-only]) .cw-glance-hour {gap:4px!important}
+  & .cw-glance:is([data-busy-layout],[data-failure]) {
+    gap:4px!important;
+    & .cw-metrics {row-gap:2px;padding:4px 6px!important}
+    & .cw-wind-guide {padding-top:3px}
+    & .cw-uv-guide {display:none}
+    & .cw-glance-forecast {padding:4px 3px!important;gap:2px!important}
+    & .cw-glance-hour {gap:1px!important}
+  }
+  & .cw-glance[data-failure=cached] .cw-glance-forecast .cw-curve {display:none}
+}
+
+/* Hold the nav geometry still when the selection leaves today. */
+[data-calendar-shell][data-v1434][data-theme][data-calendar-layout="wide"] {
+  & [data-month-nav] button[aria-label="回到今天"] {
+    min-width:80px!important;width:80px!important;height:28px!important;
+    padding:0 8px!important;font-size:13px;white-space:nowrap;
+  }
+  & .cw-glance .cw-hour-controls[hidden] {display:none!important}
+  & .calendar-wide-weather .cw-glance .cw-uv-guide {
+    font-size:calc(11px * var(--reading));gap:2px;
+  }
+  & .calendar-wide-weather .cw-glance[data-failure=cached] .cw-rain-block[data-rain-tone=dry] {display:none}
+  & .calendar-wide-weather .cw-glance[data-failure=cached] .cw-glance-alert-official {filter:none}
+}

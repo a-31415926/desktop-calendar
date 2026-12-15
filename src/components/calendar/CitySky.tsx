@@ -38,7 +38,7 @@ export default function CitySky(props: Props) {
       last = now;
       state = blendSky(from, target, fps ? (now - start) / 580 : 1);
       paint(state, dt, dark, level);
-      if (fps && (state.city || target.city)) frame = requestAnimationFrame(render);
+      if (fps && (state.city || target.city || state !== target)) frame = requestAnimationFrame(render);
     }
     const wake = () => {
       cancelAnimationFrame(frame);

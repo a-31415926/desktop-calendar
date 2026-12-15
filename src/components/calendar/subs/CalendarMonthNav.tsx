@@ -96,10 +96,10 @@ function CalendarMonthNav(): ReactElement {
             aria-label="回到今天"
             size="small"
             type="text"
-            shape="circle"
+            shape="round"
             onClick={onGoToToday}
           >
-            {awayFromToday?'回到今天':'今'}
+            回到今天
           </Button>
         </Tooltip>
         <Tooltip title="上个月">

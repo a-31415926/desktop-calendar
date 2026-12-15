@@ -69,8 +69,8 @@ export function rainSummary(
           note: '当前位置暂未监测到降雨；是否移来及到达时间仍需观察',
         };
   }
-  if (!options.nowcastAvailable) return null;
-  return { tone: 'dry', title: options.dryTitle ?? '暂无降水信息', note: options.dryNote ?? '' };
+  if (!options.nowcastAvailable || !options.dryTitle) return null;
+  return { tone: 'dry', title: options.dryTitle, note: options.dryNote ?? '' };
 }
 
 /**

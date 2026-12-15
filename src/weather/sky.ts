@@ -6,6 +6,7 @@ import type { Motion } from '../hooks/calender/appearance.ts';
 export type Selected = ReturnType<typeof selectedForecast>;
 export interface Sky {
   rain: number;
+  rainTint: number;
   snow: number;
   cloud: number;
   fog: number;
@@ -74,6 +75,7 @@ export function skyFor(data: WeatherData | null, day: Selected, now: number): Sk
     speed != null && Number.isFinite(speed) ? Math.max(0, Math.min(1, speed / 55)) : 0.15;
   return {
     rain: wet ? particles.count : 0,
+    rainTint: wet ? Math.min(1, particles.count / 18) : 0,
     snow,
     storm,
     fog,

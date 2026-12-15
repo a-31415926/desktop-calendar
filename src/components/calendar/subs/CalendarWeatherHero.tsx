@@ -25,16 +25,15 @@ export default function CalendarWeatherHero({ selected, loading, selectedDate, d
   const emptyNote = isPast || loading || failed ? '' : needsSetup ? '请在天气设置中配置和风天气'
     : end && selectedKey>end ? `预报已更新至 ${Number(end.slice(5,7))}月${Number(end.slice(8))}日` : '';
   // 右侧不再常驻「天气」字样；只在这天有状态需要说明时显示徽标。
-  const badge = (isPast ? '历史日期' : failed ? '更新失败' : stale ? '数据已过期' : isToday ? '' : `${selectedDate.format('M月D日')}预报`);
-  const badgeTone = failed || stale ? 'warn' : 'muted';
+  const badge = failed ? '更新失败' : stale ? '数据已过期' : '';
 
   const split=dayIndex>=0&&(daily?.probability_day?.[dayIndex]!=null||daily?.probability_night?.[dayIndex]!=null);
   return (
-    <section className="calendar-weather-hero" data-stale={stale || undefined} aria-label={selectedDate.format('M月D日')+'天气 · '+displayCondition}>
+    <section className="calendar-weather-hero" data-stale={stale || undefined} aria-label={selectedDate.format('M月D日')+(isToday?'实况 · ':'预报 · ')+displayCondition}>
       <div className="wh-content">
         <div className="wh-eyebrow wh-place-row">
           {actions}
-          {badge && <span className="wh-badge" data-tone={badgeTone}>{badge}</span>}
+          {badge && <span className="wh-badge" data-tone="warn">{badge}</span>}
         </div>
         <div className="wh-primary" aria-live="polite" aria-atomic="true">
           <strong data-long={displayCondition.length>4||undefined}>{displayCondition}</strong>

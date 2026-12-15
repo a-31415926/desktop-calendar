@@ -132,3 +132,16 @@ test('per-device zoom, text size and automatic appearance have independent bound
   assert.equal(resolveTheme('light', 21), 'light');
   assert.equal(resolveTheme('dark', 12), 'dark');
 });
+
+test('rain tint follows the scene blend independently of the number of particles', () => {
+  const clear=state(100);
+  const drizzle=state(305);
+  const downpour=state(307);
+  assert.equal(clear.rainTint,0);
+  for (const wet of [drizzle,downpour]) {
+    assert.equal(wet.rainTint,1);
+    assert.equal(blendSky(clear,wet,.5).rainTint,.5);
+    assert.equal(blendSky(wet,clear,.5).rainTint,.5);
+    assert.ok(blendSky(clear,wet,.2).rainTint<.15);
+  }
+});

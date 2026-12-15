@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { placeDisplay, placeOptionLabel } from '../src/weather/placeDisplay.ts';
 
 const read = (p) => readFileSync(p, 'utf8');
@@ -21,20 +19,11 @@ test('place role badge and option label never duplicate the role', () => {
   // Option text is just the place name, so the collapsed row shows [公司] 静安 once.
   assert.equal(placeOptionLabel(place), '静安');
   assert.equal(placeOptionLabel({ role: '', name: '静安大宁' }), '静安大宁');
-  // Render the same structure the picker produces (role badge + <select> showing the selected option).
-  const markup = renderToStaticMarkup(
-    createElement(
-      'span',
-      null,
-      `${info.role} `,
-      createElement('select', { defaultValue: 0 }, createElement('option', { value: 0 }, placeOptionLabel(place))),
-    ),
-  );
-  assert.equal((markup.match(/公司/g) ?? []).length, 1, markup);
-  assert.match(markup, /<option value="0"[^>]*>静安<\/option>/);
-  // Source contract: role badge stays outside, options only render the place name.
+  // Role stays outside the name on both the trigger and the popup rows.
   assert.match(weather, /\{placeRole && <span className="cw-role-tag">\{placeRole\}<\/span>\}/);
-  assert.match(weather, /<option key=\{index\} value=\{index\}>\{placeOptionLabel\(item\)\}<\/option>/);
+  assert.ok(weather.includes('<b>{placeOptionLabel(item)}</b>'));
+  assert.ok(weather.includes('aria-haspopup="menu"'));
+  assert.ok(weather.includes('className="cw-place-name">{placeOptionLabel(place)}'));
   assert.match(weather, /placeDisplay\(place\)\.role/);
   assert.doesNotMatch(weather, /item\.role\?`\$\{item\.role\} · \$\{item\.name\}`:item\.name/);
 });
@@ -61,7 +50,7 @@ test('rain block: observed rain is independent of QWeather; amber only for sever
 });
 
 test('renderer: lighter day rain, lower-left fade-out, lifted skyline with horizon mist and feathered clouds', () => {
-  assert.match(renderer, /const streak = night > 0\.5 \? 0\.62 \+ 0\.34 \* z : 0\.28 \+ 0\.17 \* z;/);
+  assert.ok(renderer.includes('const streak = mix(0.28 + 0.17 * z, 0.62 + 0.34 * z, night);'));
   assert.match(renderer, /const RAIN_FADE_START = 260;/);
   assert.match(renderer, /const RAIN_FADE_END = 304;/);
   assert.match(renderer, /const lowMask = px <= 300 \? clamp\(\(RAIN_FADE_END - py\) \/ \(RAIN_FADE_END - RAIN_FADE_START\)\) : 1;/);

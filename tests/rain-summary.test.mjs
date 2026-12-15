@@ -72,6 +72,7 @@ test('rain summary follows observed > short-term forecast > nearby > dry and nev
   assert.equal(uncertain.tone, 'near');
   assert.doesNotMatch(uncertain.note, /11:20/);
 
+  assert.equal(rainSummary(currentRain(payload({ code: 100 }), now), {isToday:true, observedAvailable:true, nowcastAvailable:true,dryTitle:undefined}),null);
   // 5. Dry: falls through to the panel's own conclusion.
   const dry = rainSummary(currentRain(payload({ code: 100 }), now), { isToday: true, observedAvailable: true, nowcastAvailable: true, dryTitle: '预计无降水', dryNote: '未来 2 小时' });
   assert.deepEqual(dry, { tone: 'dry', title: '预计无降水', note: '未来 2 小时' });
@@ -143,4 +144,10 @@ test('sky picks exactly one silhouette family: Shanghai, Shangqiu or the generic
     assert.equal(other.shangqiu, 0, `${lat},${lng}`);
     assert.equal(other.city, 1, `${lat},${lng}`);
   }
+});
+
+test('incomplete dry samples stay silent but never suppress observed precipitation',()=>{
+  const options={isToday:true, observedAvailable:true, nowcastAvailable:true};
+  assert.equal(rainSummary(currentRain(payload({code:104}),now),options),null);
+  assert.equal(rainSummary(currentRain(payload({code:305}),now),options).tone,'observed');
 });

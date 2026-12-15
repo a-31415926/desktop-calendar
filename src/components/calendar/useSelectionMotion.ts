@@ -12,15 +12,16 @@ export function useSelectionMotion(pane:RefObject<HTMLElement | null>, day:strin
     const quiet=window.matchMedia('(prefers-reduced-motion: reduce)');
     if(quiet.matches)return;
     const running:Animation[]=[];
-    const enter=(selector:string,transform:string,duration=200)=>{
+    const enter=(selector:string,dx=0)=>{
       root.querySelectorAll(selector).forEach(el=>{
-        running.push(el.animate([{opacity:.38,transform},{opacity:1,transform:'none'}],
-          {duration,easing:'cubic-bezier(.2,.72,.25,1)'}));
+        running.push(el.animate([{opacity:.84,transform:'translateX('+dx+'px)'},{opacity:1,transform:'none'}],
+          {duration:165,easing:'cubic-bezier(.2,.72,.25,1)'}));
       });
     };
-    enter('.calendar-wide-header > :first-child > :first-child, [data-calendar-footer], .calendar-weather-hero, .cw-glance, .date-focus','translateY(7px)');
-    if(flipped)enter('[data-month-grid], [data-month-nav] > :first-child',
-      'translateX('+(month>old.month?10:-10)+'px)',215);
+    // Never animate frosted containers or the top bar. Opacity on a parent
+    // changes the backdrop sampling surface and causes a flash in WebView2.
+    if(old.day!==day) enter('.wh-primary, .wh-meta, .df-day, .df-offset, [data-yi-ji]');
+    if(flipped) enter('[data-month-grid], [data-month-nav] > :first-child',month>old.month?4:-4);
     const stop=()=>running.forEach(animation=>animation.cancel());
     quiet.addEventListener('change',stop);
     return ()=>{quiet.removeEventListener('change',stop);stop();};

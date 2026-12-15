@@ -34,6 +34,7 @@ function Range({
       <span>{name}</span>
       <input
         type="range"
+        style={{backgroundSize:((draft-min)/(max-min)*100)+'% 100%'}}
         min={min}
         max={max}
         step={step}
@@ -135,7 +136,7 @@ export default function AppearanceSettings() {
         ['light', '浅色'],
         ['dark', '深色'],
       ])}
-      <small>自动外观在 18:00 至次日 06:00 使用深色</small>
+      {view.palette==='auto' && <small>18:00 至次日 06:00 使用深色</small>}
     </div>
   );
 }

@@ -376,7 +376,7 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
     if (!s.city) return;
 
     const night = clamp(s.night);
-    const wet = clamp(s.rain / 18);
+    const wet = clamp(s.rainTint);
     const fog = clamp(s.fog);
     const storm = clamp(s.storm);
     const overcast = clamp(s.cloud * 0.62 + wet * 0.5 + fog * 0.55 + storm * 0.2);
@@ -428,7 +428,7 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
       const sx = 208;
       const sy = 92;
       const golden: Color = [255, 240, 190];
-      if (night < 0.6) {
+      if (night < 1) {
         const pulse = Math.sin(elapsed * 1.8);
         const lit = s.sun * (1 - night);
         glow(sx, sy, 64 + 7 * pulse, 56 + 7 * pulse, golden, lit * (0.72 + 0.2 * pulse));
@@ -566,8 +566,8 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
 
     /* 雨雪：只在实况为降水时由 sky.ts 给出非零强度；雨丝冷灰蓝、雨夜冷银 */
     ctx.lineCap = 'round';
-    const rainBase: Color = night > 0.5 ? [194, 208, 224] : [82, 106, 134];
-    const rainLight: Color = night > 0.5 ? [228, 236, 246] : [150, 172, 196];
+    const rainBase: Color = tone([82, 106, 134], [194, 208, 224], night);
+    const rainLight: Color = tone([150, 172, 196], [228, 236, 246], night);
     drops.forEach(({ x, y, z, v }, i) => {
       // 雨雪铺满整窗后，用同样的强度值驱动更多雨滴，避免左栏显得空
       const a = clamp((s.rain * density * 2.1 - i) / 6);
@@ -589,7 +589,7 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
       if (a) {
         const length = (9 + s.rain * 0.095) * (0.7 + z * 0.86);
         // 白天雨丝更轻透（0.28–0.45），夜里保留冷银亮度
-        const streak = night > 0.5 ? 0.62 + 0.34 * z : 0.28 + 0.17 * z;
+        const streak = mix(0.28 + 0.17 * z, 0.62 + 0.34 * z, night);
         ctx.strokeStyle = rgb(z < 0.28 || dark ? rainLight : rainBase, a * mask * streak * (1 + 0.34 * openSky));
         ctx.lineWidth = 0.66 + z * 1.12;
         ctx.beginPath();

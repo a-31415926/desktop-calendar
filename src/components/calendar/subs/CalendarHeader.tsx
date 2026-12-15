@@ -1,10 +1,12 @@
 import {
+  EnvironmentOutlined,
   MoonOutlined,
   PushpinFilled,
   PushpinOutlined,
   SettingOutlined,
   SunOutlined,
 } from '@ant-design/icons';
+import {useCalendarAppearance} from '../../../hooks/calender/useCalendarAppearance.ts';
 import { Dropdown, Tooltip, type MenuProps } from 'antd';
 import { EllipsisOutlined } from '@ant-design/icons';
 import AppearanceSettings from './AppearanceSettings.tsx';
@@ -76,10 +78,11 @@ function CalendarHeader(): ReactElement {
     const timer = window.setInterval(() => setClockNow(dayjs()), 10000);
     return () => window.clearInterval(timer);
   }, []);
+  const {motion}=useCalendarAppearance();
   const menu: MenuProps = {
     items: [
       {key:'size',label:<AppearanceSettings/>},
-      {key:'weather',label:'天气与地点设置',icon:<SettingOutlined/>},
+      {key:'weather',label:'天气与地点设置',icon:<EnvironmentOutlined/>},
       ...(showThemeButton ? [{key:'theme',label:theme==='light'?'切换深色外观':'切换浅色外观',icon:theme==='light'?<MoonOutlined/>:<SunOutlined/>}] : []),
       ...(showPinButton ? [{key:'pin',label:isPinned?'取消固定窗口':'固定窗口',icon:isPinned?<PushpinFilled/>:<PushpinOutlined/>}] : []),
       ...(showSettingsButton ? [{key:'settings',label:'更多设置',icon:<SettingOutlined/>}] : []),
@@ -118,7 +121,7 @@ function CalendarHeader(): ReactElement {
       {/* 右侧操作区按按钮粒度控制，便于移动端与桌面端复用同一个头部组件。 */}
       {(showThemeButton || showPinButton || showSettingsButton || showCloseButton) && (
         <div className={styles.headerActions}>
-          <Dropdown overlayClassName={"calendar-appearance-menu ap-"+theme} menu={menu} trigger={['click']} placement="bottomRight">
+          <Dropdown classNames={{root:"calendar-appearance-menu ap-"+theme+" motion-"+motion}} menu={menu} trigger={['click']} placement="bottomRight">
             <button type="button" className={styles.headerBtn} aria-label="日历菜单"><EllipsisOutlined/></button>
           </Dropdown>
           {showCloseButton && (

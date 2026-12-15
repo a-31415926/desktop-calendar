@@ -1,8 +1,11 @@
+import { Dropdown } from 'antd';
+import {useCalendarViewContext} from '../../../hooks/calender/CalendarViewContext.tsx';
+import {useCalendarAppearance} from '../../../hooks/calender/useCalendarAppearance.ts';
 import { ReloadOutlined, CloseOutlined } from '@ant-design/icons';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Dayjs } from 'dayjs';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ageLabel, number, timeLabel, weatherCode, dateKey, timestamp, probabilityLabel,
   rainIsFresh,
@@ -96,11 +99,13 @@ interface CalendarWeatherProps {
   setClock: (now:number)=>void;
 }
 export default function CalendarWeather({ selectedDate, selected, data, setData, clock, setClock }: CalendarWeatherProps) {
+  const {headerProps:{theme}}=useCalendarViewContext();
+  const {motion}=useCalendarAppearance();
   const root = useRef<HTMLElement | null>(null);
   const forecastStrip=useRef<HTMLDivElement|null>(null);
   const [hourStart,setHourStart]=useState(0);
   const selectedKey=selectedDate.format('YYYY-MM-DD');
-  useEffect(()=>{forecastStrip.current?.scrollTo({left:0});setHourStart(0);},[selectedKey]);
+  useLayoutEffect(()=>{forecastStrip.current?.scrollTo({left:0,behavior:'instant'});setHourStart(0);},[selectedKey]);
   const currentSettings = useRef<Settings | null>(null);
   const lastRequest = useRef(0);
   const [config, setConfig] = useState<SettingsResponse | null>(null);
@@ -228,7 +233,7 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
   const inCurrentHour=(time:string)=>view.isToday&&timestamp(time)<=clock&&timestamp(time)>clock-3600000;
   const heading=hourStart>0&&hours[hourStart]
     ? dateKey(timestamp(hours[hourStart].time)).slice(5).replace('-','/')+' '+timeLabel(hours[hourStart].time)+' 起'
-    : !view.isToday ? selectedDate.format('M月D日')+'逐小时'
+    : !view.isToday ? '当日逐小时'
     : hours.length>=6&&!inCurrentHour(hours[0].time)?'未来六小时':'逐小时预报';
   const details=panelDetails(data,viewKey,clock);
   const facts=dayWeatherFacts(data,viewKey,clock);
@@ -272,18 +277,44 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
     isToday: view.isToday,
     observedAvailable,
     nowcastAvailable,
-    dryTitle: details.rain,
+    dryTitle: details.rainConclusive ? details.rain : undefined,
     dryNote: details.rainNote,
   });
   /** 琥珀强调只留给强降水（雷暴/大雨以上）或官方预警；普通实况小雨走冷雨蓝。 */
   const rainAmber = rainBlock?.tone === 'observed' && (severeRain(rainNow) || attention?.kind === 'official');
 
   const placePicker = (
-        <div className="cw-actions">
-          <label className="cw-place-picker"><PlacePin/>{placeRole && <span className="cw-role-tag">{placeRole}</span>}<select aria-label="天气地点" value={config?.settings.selected??0} disabled={!config||saving} onChange={event=>{if(config){void save({...config.settings,selected:Number(event.target.value)});}}}>
-            {config?config.settings.locations.map((item,index)=><option key={index} value={index}>{placeOptionLabel(item)}</option>):<option>{placeOptionLabel(place)}</option>}
-          </select><svg className="cw-place-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></label>
-        </div>
+    <div className="cw-actions">
+      <Dropdown
+        classNames={{root:'calendar-appearance-menu place-menu ap-'+theme+' motion-'+motion}}
+        trigger={['click']} placement={showDateCard?'topLeft':'bottomLeft'} autoFocus
+        disabled={!config||saving}
+        menu={{
+          selectable:true,
+          selectedKeys:[String(config?.settings.selected??0)],
+          items:config?.settings.locations.map((item,index)=>({
+            key:String(index),
+            label:<span className="place-menu-row">
+              {item.role && <span>{item.role}</span>}
+              <b>{placeOptionLabel(item)}</b>
+              {config.settings.selected===index && <span aria-hidden="true">✓</span>}
+            </span>,
+          }))??[],
+          onClick:({key})=>{
+            const index=Number(key);
+            if(config && config.settings.selected!==index && config.settings.locations[index])
+              void save({...config.settings,selected:index});
+          },
+        }}
+      >
+        <button type="button" className="cw-place-picker" aria-label={'天气地点，'+placeDisplay(place).full}
+          aria-haspopup="menu" disabled={!config||saving}>
+          <PlacePin/>{placeRole && <span className="cw-role-tag">{placeRole}</span>}
+          <span className="cw-place-name">{placeOptionLabel(place)}</span>
+          <svg className="cw-place-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>
+        </button>
+      </Dropdown>
+    </div>
   );
   return (
     <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel aria-label="常驻地点与出行天气">
@@ -337,16 +368,27 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
                 )}
                 {showAir && facts && wind.level!=null && <i className="cw-metric-sep" aria-hidden="true"/>}
                 {facts && (facts.today || wind.level!=null) && (
-                  <span className="cw-metric cw-fact-wind" data-wind-risk={wind.risk} title={`${wind.observation}。${wind.speed!=null?`风速 ${number(wind.speed,' km/h')}。`:''}${wind.advice}`}>
-                    {facts.today && wind.direction ? wind.direction+' ' : ''}{wind.level!=null ? wind.level+' 级' : '风况暂缺'}
+                  <span className="cw-metric cw-fact-wind" data-wind-risk={wind.risk}>
+                    {wind.level==null ? '风况暂缺' : (facts.today ? (wind.direction??'风力') : '最大风力')+' '+wind.level+' 级'}
                   </span>
                 )}
                 {facts && (facts.today || wind.level!=null) && (facts.today || facts.uv!=null) && <i className="cw-metric-sep" aria-hidden="true"/>}
                 {facts && (facts.today || facts.uv!=null) && (
-                  <span className="cw-metric cw-fact-uv" data-uv-risk={facts.uvProtection.risk} title={`采用中国天气网五档强度。${facts.uvProtection.tip}${facts.showUvMax?` 今日最高 ${uvIndexLabel(facts.uvMax)}`:''}`}>
+                  <span className="cw-metric cw-fact-uv" data-uv-risk={facts.uvProtection.risk}>
                     {facts.uv!=null?`UV ${uvIndexLabel(facts.uv)} ${facts.uvProtection.strength}`:(facts.uvStale?'UV 旧数据':'UV 暂缺')}
                   </span>
                 )}
+                {wind.level!=null && (
+                  <div className="cw-wind-guide" data-wind-risk={wind.risk}>
+                    <span><svg aria-hidden="true" viewBox="0 0 20 18"><path d="M2 6h9a2.5 2.5 0 1 0-2.5-2.5M1 9h15a2.5 2.5 0 1 0-2.5-2.5M3 12h8a2.5 2.5 0 1 1-2.5 2.5"/></svg>{wind.observation}</span>
+                    {wind.speed!=null && <b>{number(wind.speed,' km/h')}</b>}
+                    <span>{wind.advice}</span>
+                  </div>
+                )}
+                {facts?.uv!=null && <div className="cw-uv-guide">
+                  <span>{facts.showUvMax?'今日最高 UV '+uvIndexLabel(facts.uvMax):'紫外线'}</span>
+                  <span>{facts.showUvMax?'当前 · ':''}{facts.uvProtection.guidance}</span>
+                </div>}
               </div>
             )}
             {hours.length>0?<div className="cw-glance-forecast" title={timestamps?.hourly?"逐小时预报 · "+timeLabel(timestamps.hourly)+" 获取":undefined}>
