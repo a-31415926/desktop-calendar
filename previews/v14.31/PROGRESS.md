@@ -161,3 +161,6 @@
 - `node --experimental-strip-types --test tests/*.test.mjs`：**111 / 111 通过**；`npx tsc --noEmit` 通过；`npm run build` 通过。
 - 预览：`preview-v3` 重新编译 `cityRenderer.ts` 并截图 `shots/v1434-rain.png` / `v1434-night.png`，确认地标位于左栏上方右侧、下缘在柔雾内收尾、右下区域无剪影；组件级真实缩放截图仍未做（harness 为简化 UI）。
 - 版本升至 `1.1.34`；新增 `INSTALL-V14.34.md`、`.github/workflows/build-weather-clarity-v14-34.yml`；停用 V14.33 工作流推送触发（仅手动）。
+- 提交 `d060c93` 推送 `feature/weather-clarity-v14-31`；Actions 运行 **49474014216**：`build-windows` 与 `publish-windows` 全部步骤成功（13:49–13:53 约 4 分）。
+- Release **v14.34**（target `d060c93`，非草稿）：`DesktopCalendar-V14.34-Setup-x64.exe` **1,721,376 字节**，SHA256 `ab2eaab38d2209242905666d4ca46541a9871c1fb40ba4d1b1eed452be915fff`，与资产 `SHA256SUMS.txt` 一致；文件头 `4D 5A`。工作区根目录保留下载副本，旧 `DesktopCalendar-V14.33-Setup-x64.exe` 副本已删除。
+- 下载：https://github.com/a-31415926/desktop-calendar/releases/download/v14.34/DesktopCalendar-V14.34-Setup-x64.exe
