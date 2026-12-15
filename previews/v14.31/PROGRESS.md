@@ -98,3 +98,12 @@
 ## 仍未接入
 
 - `nearbyRain` 的 Rust 侧数据源尚未接入（当前始终缺省；`rainNow.nearby` 为 null 时不显示周边行，符合“服务未提供≠周边无雨”）。
+
+## V14.32 小雨节奏修正（2026-12-15）
+
+- 反馈：整窗场景下小雨雨丝下落太快。原因：`precipitationMotion().seconds` 仍是按旧 300×144 小区域调的（小雨 0.9s / 阵雨 0.68s / 中雨 0.62s / 大雨 0.44s）；铺满 776×596 后整窗穿越时间不变但视觉速度明显变快。
+- 修复（`src/weather/model.ts`）：整窗穿越时间改为 小雨 **2.2s**、阵雨 **1.8s**、中雨 **1.5s**、大雨 **1.0s**（雪保持 7.4 / 4.8 / 2.9s）；密度、长度、颜色不变，四档动画倍率仍生效。
+- 测试更新：`tests/weather.test.mjs` 新增小雨整窗不短于 2s 的断言；`tests/scale-layout.test.mjs` 旧断言 `rain.seconds<=1.1` 改为 `2…2.6`。全套 97 项通过，`tsc --noEmit`、`vite build` 通过。
+- 发布：版本 `1.1.32`，工作流改为 `.github/workflows/build-weather-clarity-v14-32.yml`；提交 `7a72c39`，Actions 运行 49465480000 全部成功（build + publish）。
+- Release `v14.32`（target `7a72c39`）：`DesktopCalendar-V14.32-Setup-x64.exe` 1,719,185 字节，SHA256 `a79810900878a39e8add1aec7f5a5e2650278659221163c571fd15afee9b568c`，与 `SHA256SUMS.txt` 一致；下载副本在工作区根目录。
+- 下载：https://github.com/a-31415926/desktop-calendar/releases/download/v14.32/DesktopCalendar-V14.32-Setup-x64.exe
