@@ -473,7 +473,7 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
         const shadeK = layer ? 0.88 : 1;
         const top = tone(cloudTop, cloudBase, layer ? 0.09 : 0);
         const bottom = cloudBase;
-        const layerSpeed = layer ? 26 : 11;
+        const layerSpeed = layer ? 32 : 15;
         for (let i = 0; i < 6; i++) {
           const x = ((i * 190 + (layer ? 150 : 30) + drift * layerSpeed) % (W + 300)) - 150;
           const y = (layer ? 92 : 44) + (i % 2) * 13 + 5 * Math.sin(elapsed * 0.52 + i);
@@ -530,13 +530,21 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = mist;
     ctx.fillRect(0, LANDMARK_MIST_TOP, W, H - LANDMARK_MIST_TOP);
 
-    // Broad reflected colour under the sheet, below all text. The light follows
-    // the weather transition, so the glass stays tinted on still frames too.
-    const lightX = 396 + 144 * Math.sin(drift * 0.22);
-    glow(lightX, 492, 396, 235, dark ? [66,124,166] : [108,194,232], dark ? .23 : .28);
-    glow(731, 215 + 74*Math.sin(drift*.35), 236, 300,
-      dark ? [141,122,201] : tone([255,220,177],[150,171,238],overcast), dark ? .22 : .44);
-    glow(23, 472, 249, 221, dark ? [35,107,121] : [117,216,205], dark ? .18 : .22);
+    // Overlapping bands of light drift behind the frosted panes. Mix the same
+    // continuous sky weights as the clouds, including interrupted transitions.
+    const daylight = tone([84,205,227],[255,193,107],s.sun);
+    const hazeLight = tone(tone(daylight,[124,148,235],wet),[137,162,248],night);
+    const accent = tone(tone([130,173,238],[255,214,148],s.sun),[103,134,215],wet);
+    const phase = elapsed * .34 + drift * .068;
+    const x = 431 + 287 * Math.sin(phase);
+    const strength = dark ? .32 : .52;
+    glow(x, 285 + 93*Math.cos(phase*.82), 363, 220, hazeLight, strength);
+    glow(536 + 222*Math.cos(phase*.77), 454 + 82*Math.sin(phase), 305, 238,
+      tone(accent,[95,134,211],night), strength*.93);
+    glow(152 + 91*Math.sin(phase*.61), 486, 317, 197,
+      tone([94,210,193],[74,138,206],wet+night), dark ? .17 : .26);
+    glow(463 + 265*Math.cos(phase*.9), 287 + 163*Math.sin(phase*.62), 265, 123,
+      dark ? [172,212,255] : [255,255,255], dark ? .13 : .5);
 
     /* 雾：覆盖全窗的柔雾带，夜间为冷灰蓝 */
     if (fog > 0.01) {
@@ -544,7 +552,7 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
         ? tone([132, 150, 170], [110, 128, 150], night * 0.4)
         : tone([230, 238, 244], [196, 210, 224], night * 0.55);
       for (let i = 0; i < 5; i++) {
-        const x = 60 + i * 152 + 36 * Math.sin(drift * 0.34 + i * 1.7);
+        const x = 60 + i * 152 + 59 * Math.sin(drift * 0.45 + i * 1.7);
         const y = 128 + (i % 3) * 84 + 12 * Math.sin(drift * 0.22 + i);
         glow(x, y, 250 + (i % 2) * 60, 62 + (i % 3) * 16, fogColor, (0.42 + 0.2 * Math.sin(drift * 0.3 + i)) * fog);
       }

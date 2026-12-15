@@ -18,12 +18,16 @@
   --focus:#1678d3;
   --cell-muted:#637689;
   border-radius:18px!important;
+  &[data-theme=light] .calendar-wide-calendar {
+    --glass-top:rgba(255,255,255,.5);
+    --glass-base:rgba(242,250,255,.38);
+    --reflection:rgba(255,255,255,.21);
+    --shadow:rgba(41,76,121,.24);
+  }
   & [data-month-grid] {isolation:isolate}
   & .calendar-wide-header {border:0;background:none!important}
   & .calendar-wide-columns {overflow:visible}
   & .cw-hour-controls {white-space:nowrap;flex-shrink:0}
-  & .cw-glance[data-reference] .cw-glance-heading {font-size:11.5px;letter-spacing:-.2px}
-  & .cw-glance[data-reference] .cw-hour-controls {gap:0}
   & .cw-glance .cw-glance-heading {flex-wrap:wrap;row-gap:3px}
   & .cw-glance .cw-glance-heading>.cw-hour-controls {margin-left:auto}
   & .cw-glance .cw-metrics {justify-content:space-evenly}
@@ -52,8 +56,9 @@
     border-radius:21px;
     border:1px solid var(--edge)!important;
     background:var(--facet)!important;
-    box-shadow:var(--depth),0 6px 20px -8px var(--shadow)!important;
-    backdrop-filter:blur(13px) saturate(145%);
+    backdrop-filter:blur(22px) saturate(210%);
+    box-shadow:inset 0 1.5px 1px var(--shine),inset 1.5px 0 1px var(--edge),
+      inset 0 -1px 2px var(--reflection),0 10px 25px -9px var(--shadow)!important;
   }
   & .calendar-wide-calendar::after {
     content:""; position:absolute; inset:0; pointer-events:none;
@@ -162,7 +167,84 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-calendar-shell][data-v1434]:not([data-motion=static]) :is(.calendar-wide-header button,[data-month-nav] button,[data-day-cell]) {
-    transition:transform .17s ease,box-shadow .17s ease;
+    transition:transform .19s cubic-bezier(.25,1.58,.48,1),box-shadow .17s ease;
     &:active {transform:scale(.95)}
   }
+}
+
+[data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme] {
+  & .date-focus {
+    display:flex; flex-direction:column; flex:1; min-height:0; gap:12px;
+    padding:8px 7px 0; color:var(--text-main); font-size:calc(13px * var(--reading));
+  }
+  & .df-card, & .df-live {
+    background:var(--facet); border:1px solid var(--edge); box-shadow:var(--depth);
+    backdrop-filter:blur(16px) saturate(160%); border-radius:18px;
+  }
+  & .df-card {
+    flex:1; display:flex; min-height:0; flex-direction:column; align-items:center;
+    justify-content:center; text-align:center; padding:12px 6px;
+    gap:clamp(7px,1.9vh,15px); line-height:1.4;
+  }
+  & .df-year {letter-spacing:.06em; font-weight:550}
+  & .df-day {font-size:calc(39px * var(--reading)); line-height:1.15; font-weight:700; letter-spacing:-.04em}
+  & .df-lunar {font-size:1.08em; text-wrap:balance}
+  & .df-holiday {
+    color:var(--rest-ink); background:var(--rest-fill); border:1px solid var(--rest-edge);
+    border-radius:20px; padding:4px 13px; font-weight:600;
+  }
+  & .df-holiday[data-kind=work] {color:var(--work-ink); background:var(--work-fill); border-color:var(--work-edge)}
+  & .df-offset {
+    border-top:1px solid var(--edge); width:84%; padding-top:10px; margin-top:4px;
+    font-size:1.1em; display:flex; align-items:baseline; justify-content:center; gap:6px;
+  }
+  & .df-offset b {font-size:1.8em;font-variant-numeric:tabular-nums}
+  & .df-limit {font-size:.9em}
+  & .df-live {padding:9px 13px; line-height:1.5; border-radius:15px;display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:4px;justify-content:space-between}
+  & .df-live>div {display:flex;align-items:center;gap:7px;white-space:nowrap}
+  & .df-live .cw-actions {justify-content:center;display:flex;overflow:hidden}
+  & .df-live .cw-place-picker {max-width:100%}
+  & .df-live select {min-width:0;text-overflow:ellipsis}
+  & .df-live>b {font-size:1em;white-space:nowrap}
+  & .df-live>div {max-width:100%; flex:1 1 auto}
+  & .date-focus .cw-glance-bottom {margin-top:0;flex:none}
+  & [data-month-grid] [data-day-cell]:hover {
+    position:relative; z-index:1;
+    &::after {
+      content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+      background:linear-gradient(135deg,var(--reflection),transparent 45%);
+      box-shadow:inset 0 1px 1px var(--shine);
+    }
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-calendar-shell][data-v1434]:not([data-motion=static]) [data-month-grid] [data-day-cell] {
+    &:hover {transform:scale(1.035)}
+    &:active {transform:scale(.945);transition-duration:80ms}
+  }
+}
+@media (prefers-reduced-transparency:reduce) {
+  [data-calendar-shell][data-calendar-layout="wide"][data-v1434][data-theme] :is(.df-card,.df-live) {
+    backdrop-filter:none;
+  }
+}
+
+[data-calendar-shell][data-v1434][data-theme] .calendar-wide-weather {
+  & .wh-badge[data-tone=muted] {
+    background:rgba(248,252,255,.84);color:#1d425e; border-color:var(--edge);
+    font-size:calc(11px * var(--reading));padding:4px 6px;backdrop-filter:blur(8px);
+  }
+  & .cw-glance[data-daily-only] .cw-range,
+  & .cw-glance[data-daily-only] .cw-sun-times {
+    padding:10px 12px;box-sizing:border-box;
+    background:var(--facet);border:1px solid var(--edge);border-radius:14px;
+    color:var(--text-main);
+  }
+  & .cw-glance[data-daily-only] .cw-glance-empty {text-align:center;order:1}
+}
+[data-calendar-shell][data-v1434][data-theme=dark] .calendar-wide-weather .wh-badge[data-tone=muted] {
+  background:#203c57e6;color:#ebf6ff;
+}
+@media (prefers-reduced-motion:reduce) {
+  [data-calendar-shell][data-v1434] :is([data-day-cell],.calendar-weather-atmosphere) {transition:none!important}
 }

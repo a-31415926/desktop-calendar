@@ -2,7 +2,6 @@ import { ReloadOutlined, CloseOutlined } from '@ant-design/icons';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Dayjs } from 'dayjs';
-import dayjs from 'dayjs';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ageLabel, number, timeLabel, weatherCode, dateKey, timestamp, probabilityLabel,
@@ -12,8 +11,7 @@ import {
 import { localAir, extraIsFresh, chineseAirBand } from '../../../weather/extras.ts';
 import {weatherAttention,weatherDataIssues} from '../../../weather/calendarWeather.ts';
 import {selectedForecast} from '../../../weather/selectedForecast.ts';
-import {currentRain} from '../../../weather/currentRain.ts';
-import {dateNoticeLabel} from '../../../weather/dateNotice.ts';
+import DateFocus from './DateFocus.tsx';
 import {panelDetails} from '../../../weather/panelDetails.ts';
 import {dayWeatherFacts,uvIndexLabel} from '../../../weather/dayWeatherFacts.ts';
 import {temperaturePoints} from '../../../weather/sky.ts';
@@ -219,22 +217,9 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
     if (draft) void save(draft, clearKey ? '' : apiKey.trim() || undefined);
   };
 
-  /**
-   * V14.34：选到无预报日期（超出预报范围 / 历史日期）时不再清空左栏，
-   * 保留今日实况作参考（当前温度、天气、AQI、风况、小时与天空剪影），
-   * 顶部用紧凑提示卡说明所选日期状态。
-   */
-  const todayKey = dateKey(clock);
-  const todayDate = dayjs(clock);
-  const reference = selectedForecast(data, todayKey, clock, currentRain(data, clock));
-  const referenceMode = !selected.isToday && !selected.available && reference.available;
-  const view = referenceMode ? reference : selected;
-  const viewDate = referenceMode ? todayDate : selectedDate;
-  const viewKey = viewDate.format('YYYY-MM-DD');
-  const forecastDays = data?.forecast?.daily?.time?.filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day)).sort();
-  const forecastEnd = forecastDays?.length ? forecastDays[forecastDays.length - 1] : null;
-  const dateNotice = referenceMode ? dateNoticeLabel(selectedDate, { isPast: selected.isPast, end: forecastEnd }) : null;
-
+  const view = selected;
+  const viewKey = selectedKey;
+  const showDateCard = !selected.isToday && !selected.available;
   const {hours,rainNow}=view;
   const curve=temperaturePoints(hours);
   const daily=data?.forecast?.daily;
@@ -243,7 +228,6 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
   const inCurrentHour=(time:string)=>view.isToday&&timestamp(time)<=clock&&timestamp(time)>clock-3600000;
   const heading=hourStart>0&&hours[hourStart]
     ? dateKey(timestamp(hours[hourStart].time)).slice(5).replace('-','/')+' '+timeLabel(hours[hourStart].time)+' 起'
-    : referenceMode ? '今日实况参考 · 未来六小时'
     : !view.isToday ? selectedDate.format('M月D日')+'逐小时'
     : hours.length>=6&&!inCurrentHour(hours[0].time)?'未来六小时':'逐小时预报';
   const details=panelDetails(data,viewKey,clock);
@@ -294,16 +278,22 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
   /** 琥珀强调只留给强降水（雷暴/大雨以上）或官方预警；普通实况小雨走冷雨蓝。 */
   const rainAmber = rainBlock?.tone === 'observed' && (severeRain(rainNow) || attention?.kind === 'official');
 
-  return (
-    <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel data-reference={referenceMode||undefined} aria-label="常驻地点与出行天气">
-      <CalendarWeatherHero selected={view} loading={busy&&!data} selectedDate={viewDate} data={data} error={issue || ''} stale={stale} failureTitle={failure.mode==='empty'?failureInfo.title:undefined} notice={dateNotice ?? undefined} badgeOverride={referenceMode ? '今日实况参考' : undefined} actions={
+  const placePicker = (
         <div className="cw-actions">
           <label className="cw-place-picker"><PlacePin/>{placeRole && <span className="cw-role-tag">{placeRole}</span>}<select aria-label="天气地点" value={config?.settings.selected??0} disabled={!config||saving} onChange={event=>{if(config){void save({...config.settings,selected:Number(event.target.value)});}}}>
             {config?config.settings.locations.map((item,index)=><option key={index} value={index}>{placeOptionLabel(item)}</option>):<option>{placeOptionLabel(place)}</option>}
           </select><svg className="cw-place-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></label>
         </div>
-      }/>
-      <div className="cw-glance" data-failure={failure.mode==='cached'?'cached':undefined} data-reference={referenceMode||undefined} data-busy-layout={!!(showAttention||(dataIssues.length&&view.isToday))||undefined} data-daily-only={!view.isToday&&view.available&&!hours.length||undefined}>
+  );
+  return (
+    <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel aria-label="常驻地点与出行天气">
+      {showDateCard ? (
+        <DateFocus date={selectedDate} clock={clock} data={data} actions={placePicker}
+          busy={busy} failed={!!issue || !!data?.forecast?.sectionErrors?.current} stale={stale} air={airFresh ? air?.aqi : undefined}
+          source={source} retry={retry} disabled={busy||saving||!config}/>
+      ) : <>
+      <CalendarWeatherHero selected={view} loading={busy&&!data} selectedDate={selectedDate} data={data} error={issue || ''} stale={stale} failureTitle={failure.mode==='empty'?failureInfo.title:undefined} actions={placePicker}/>
+      <div className="cw-glance" data-failure={failure.mode==='cached'?'cached':undefined} data-busy-layout={!!(showAttention||(dataIssues.length&&view.isToday))||undefined} data-daily-only={!view.isToday&&view.available&&!hours.length||undefined}>
         {failure.mode==='cached' && (
           <div className="cw-failure-bar" role="status">
             <span className="cw-failure-bar-text">更新失败，当前显示 {timeLabel(failure.at ?? 0)} 的数据</span>
@@ -389,6 +379,7 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
           <button type="button" onClick={retry} disabled={busy||saving||!config} aria-label="刷新天气" title="刷新天气"><ReloadOutlined/></button>
         </div>
       </div>
+      </>}
       {editing && draft && (
         <div className="cw-settings-overlay" role="dialog" aria-label="天气设置">
           <form className="cw-settings" onSubmit={submit}>

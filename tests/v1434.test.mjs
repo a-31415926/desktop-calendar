@@ -29,20 +29,13 @@ test('out-of-range notice names the date, holiday day and forecast limit', () =>
   assert.doesNotMatch(dateNoticeLabel(dayjs('2026-12-01'), { isPast: true, end: '2026-12-21' }), /仅支持至/);
 });
 
-test('selecting an unavailable date keeps today reference weather and sky', () => {
-  assert.match(weather, /import \{selectedForecast\} from '\.\.\/\.\.\/\.\.\/weather\/selectedForecast\.ts';/);
-  assert.match(weather, /import \{currentRain\} from '\.\.\/\.\.\/\.\.\/weather\/currentRain\.ts';/);
-  assert.match(weather, /import \{dateNoticeLabel\} from '\.\.\/\.\.\/\.\.\/weather\/dateNotice\.ts';/);
-  assert.match(weather, /const reference = selectedForecast\(data, todayKey, clock, currentRain\(data, clock\)\);/);
-  assert.match(weather, /const referenceMode = !selected\.isToday && !selected\.available && reference\.available;/);
-  assert.match(weather, /const view = referenceMode \? reference : selected;/);
-  assert.match(weather, /const dateNotice = referenceMode \? dateNoticeLabel\(selectedDate, \{ isPast: selected\.isPast, end: forecastEnd \}\) : null;/);
-  assert.match(weather, /badgeOverride=\{referenceMode \? '今日实况参考' : undefined\}/);
-  assert.match(weather, /notice=\{dateNotice \?\? undefined\}/);
-  assert.match(weather, /data-reference=\{referenceMode\|\|undefined\}/);
-  assert.match(weather, /referenceMode \? '今日实况参考 · 未来六小时'/);
-  assert.match(hero, /\{notice && <div className="cw-date-notice" role="status">\{notice\}<\/div>\}/);
-  assert.match(hero, /const badge = badgeOverride \?\? \(isPast/);
+test('unavailable dates show the selected date and a compact live strip without duplicating today', () => {
+  assert.ok(weather.includes('const showDateCard = !selected.isToday && !selected.available;'));
+  assert.ok(weather.includes('{showDateCard ? ('));
+  assert.ok(weather.includes('<DateFocus date={selectedDate}'));
+  assert.ok(weather.includes('const view = selected;'));
+  assert.doesNotMatch(weather,/今日实况参考 · 未来六小时/);
+  assert.doesNotMatch(hero,/badgeOverride|cw-date-notice/);
   // 天空 / 城市剪影在超范围日期时按今日实况绘制
   assert.match(view, /const referenceToday=React\.useMemo\(\(\)=>selectedForecast\(weather,dateKey\(clock\),clock,weatherState\.rainNow\)/);
   assert.match(view, /const sceneSelected=!selected\.isToday&&!selected\.available&&referenceToday\.available\?referenceToday:selected;/);

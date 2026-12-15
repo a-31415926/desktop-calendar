@@ -108,6 +108,7 @@ function CalendarMonthNav(): ReactElement {
             size="small"
             type="text"
             shape="circle"
+            aria-label="上个月"
             onClick={onPrevMonth}
             icon={<CaretUpFilled />}
           />
@@ -118,6 +119,7 @@ function CalendarMonthNav(): ReactElement {
             size="small"
             type="text"
             shape="circle"
+            aria-label="下个月"
             onClick={onNextMonth}
             icon={<CaretDownFilled />}
           />

@@ -1,3 +1,11 @@
+# 桌面日历 V14.36
+
+当前开发分支 [feature/date-glass-v14-36](https://github.com/a-31415926/desktop-calendar/tree/feature/date-glass-v14-36)。[安装说明](INSTALL-V14.36.md) · [Windows 下载](https://github.com/a-31415926/desktop-calendar/releases/download/v14.36/DesktopCalendar-V14.36-Setup-x64.exe)
+
+从 V14.35 继续。DateFocus.tsx、dateFocus.ts 处理缺少所选日预报时的日期卡，useSelectionMotion.ts 控制日期与翻月过渡。检查跨年、首个超出预报范围日期、切回今天、深色大字、静态模式和模拟断网。保留天气数据源、凭证管理、任务栏和窗口行为。
+
+---
+
 # 桌面日历 V14.35
 
 当前开发分支 [feature/glass-v14-35](https://github.com/a-31415926/desktop-calendar/tree/feature/glass-v14-35)。[安装与版本说明](INSTALL-V14.35.md) · [Windows 发行版](https://github.com/a-31415926/desktop-calendar/releases/tag/v14.35)

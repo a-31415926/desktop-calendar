@@ -24,6 +24,7 @@ import './subs/calendarV1431.css';
 import './subs/calendarV1433.css';
 import './subs/calendarV1434.css';
 import './subs/calendarGlass.css';
+import {useSelectionMotion} from './useSelectionMotion.ts';
 import {useGlassLight} from './useGlassLight.ts';
 
 /** 主日历浮窗 / 桌面日历壳子的可配置项 */
@@ -85,8 +86,9 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   const [clock,setClock]=useState(Date.now);
   const weatherState=React.useMemo(()=>({data:weather,clock,rainNow:currentRain(weather,clock)}),[weather,clock]);
   const day=model.headerProps.selectedDate.format('YYYY-MM-DD');
+  useSelectionMotion(calendarPane,day,model.navProps.panelMonth.format('YYYY-MM'),active && motion!=='static');
   const selected=React.useMemo(()=>selectedForecast(weather,day,clock,weatherState.rainNow),[weather,day,clock,weatherState.rainNow]);
-  /** V14.34：浏览超出预报范围的日期时，天空与城市剪影仍按今日实况绘制，左栏不再变成空白。 */
+  /** V14.34：浏览超出预报范围的日期时，天空与城市剪影仍按今日实况绘制，实况仅放在日期卡下方。 */
   const referenceToday=React.useMemo(()=>selectedForecast(weather,dateKey(clock),clock,weatherState.rainNow),[weather,clock,weatherState.rainNow]);
   const sceneSelected=!selected.isToday&&!selected.available&&referenceToday.available?referenceToday:selected;
   const sky=React.useMemo(()=>skyFor(weather,sceneSelected,clock),[weather,sceneSelected,clock]);
