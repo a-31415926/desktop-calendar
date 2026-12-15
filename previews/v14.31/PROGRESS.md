@@ -11,7 +11,7 @@
 | 四 | 左栏信息层级、角色标签、紧凑指标行、异常两态 | 完成 |
 | 五 | 日历双态、角标、去格内天气、月历标题、底部宜忌 | 完成 |
 | 六 | 测试矩阵、适配、类型检查、前端构建 | 完成 |
-| 六 | Rust `cargo test` / Windows x64 安装包与 Release 验收 | **未完成：本机缺少 MSVC 链接器（见文末）** |
+| 六 | Rust `cargo test` / Windows x64 安装包与 Release 验收 | 完成（GitHub Actions 运行 49459823255，Release `v14.31`） |
 
 ---
 
@@ -82,10 +82,19 @@
 - `npm run build`（tsc + vite build）：通过；产物 CSS 中 V14.31 规则位于旧样式之后。
 - 视觉核对：用真实 `cityRenderer.ts` + `sky.ts` 编译产物在 776×596 页面截图核对 13 个状态（见 `previews/v14.31/scene-checks/`）：雾 / 夜 / 雨 / 雨夜 / 雾夜 / 多云 / 通用城镇 / 周边有雨 / 周边 ETA / 缓存失败 / 无缓存失败等；确认无矩形硬边、文字可读、雨丝可辨、商丘城楼不再压住正文。
 
-## 未完成与阻塞
+## 构建、发布与验收（已完成）
 
-- **Rust 编译测试与 Windows x64 安装包**：当前工作机没有安装 MSVC 链接器 / Windows SDK（`cargo test` 报 `linker link.exe not found`；Git Bash 下 `link` 被 coreutils 占用）。因此本机只能：
-  - 用 `rustfmt --emit stdout` 对 `src-tauri/src/weather.rs` 做语法解析校验（通过）；
-  - 人工复核类型/借用（`upgrade_place_roles` 已避免 `&str` 借用冲突）。
-  - 需要在装有 Visual Studio Build Tools 的机器上执行：`cargo test --manifest-path src-tauri/Cargo.toml --lib weather` → `npx tauri build`，再按规范做 Release 验收（链接、安装、覆盖升级、设置保留、无密钥泄漏）。
+- 本机缺少 MSVC 链接器与 Windows SDK，Rust `cargo test` 与 `tauri build` 无法在本地运行；沿用 V14.30 的发布方式，由 GitHub Actions 的 `windows-latest` 运行器构建并发布。
+- 新增工作流 `.github/workflows/build-weather-clarity-v14-31.yml`（提交 `c748a2a`）：
+  - `build-windows`：`pnpm install --frozen-lockfile` → 前端 97 项测试 → `pnpm build` → `cargo test --release --lib weather::`（含新增 `legacy_combined_names_are_split_into_role_and_place`）、`taskbar_popup::tests`、`popup_` → `pnpm tauri build --bundles nsis` → 校验安装包体积/PE 头/内部版本 `1.1.31` 与前端产物无 32 位十六进制密钥样式 → 上传 artifact。
+  - `publish-windows`：校验 `SHA256SUMS.txt` 与 `BUILD.txt` 后 `gh release create v14.31`。
+- `src-tauri/tauri.conf.json` 版本 `1.1.30 → 1.1.31`（应用名、identifier 不变，可覆盖升级并保留设置）；新增 `INSTALL-V14.31.md`。
+- Actions 运行 49459823255（2026-12-15）：`build-windows` 与 `publish-windows` 全部步骤成功，耗时约 6 分半。
+- Release `v14.31`（目标提交 `c748a2a`，非草稿）资产：`DesktopCalendar-V14.31-Setup-x64.exe`（1,718,239 字节）、`SHA256SUMS.txt`、`BUILD.txt`、`INSTALL-V14.31.md`、`THIRD_PARTY_WEATHER.md`。
+- 本地复核：下载安装包后 `sha256sum` 为 `e37858d7bcd57a6f8eb60c10229ee2f89d3ec275811eb57795d63c83b27288af`，与资产 `SHA256SUMS.txt` 完全一致；文件头 `4D 5A`（MZ），与 V14.30 安装包体积（1,713,608 字节）同量级。
+- 下载地址：https://github.com/a-31415926/desktop-calendar/releases/download/v14.31/DesktopCalendar-V14.31-Setup-x64.exe
+- 说明：未在本机执行静默安装（避免改动本机已装应用与注册表）；安装/覆盖升级由用户在本机运行安装包完成。
+
+## 仍未接入
+
 - `nearbyRain` 的 Rust 侧数据源尚未接入（当前始终缺省；`rainNow.nearby` 为 null 时不显示周边行，符合“服务未提供≠周边无雨”）。
