@@ -23,6 +23,9 @@ static FETCH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 #[serde(rename_all = "camelCase")]
 pub struct Location {
     pub name: String,
+    /// 用户自定义的角色标签（宿舍 / 公司 / 老家…）。未填写时为空，界面不显示。
+    #[serde(default)]
+    pub role: String,
     pub description: String,
     pub latitude: f64,
     pub longitude: f64,
@@ -52,26 +55,56 @@ impl Default for Settings {
 
 fn default_locations() -> Vec<Location> {
     // District/area reference points, not the user's exact addresses.
+    // 角色标签由用户在设置中自行填写；默认留空，界面不显示。
     vec![
         Location {
-            name: "公司 · 静安".into(),
+            name: "静安大宁".into(),
+            role: String::new(),
             description: "上海静安 · 大宁（区域参考位置）".into(),
             latitude: 31.29,
             longitude: 121.45,
         },
         Location {
-            name: "宿舍 · 宝山".into(),
+            name: "宝山宝安公路".into(),
+            role: String::new(),
             description: "上海宝山 · 宝安公路（区域参考位置）".into(),
             latitude: 31.37,
             longitude: 121.43,
         },
         Location {
-            name: "老家 · 梁园".into(),
+            name: "商丘梁园".into(),
+            role: String::new(),
             description: "河南商丘 · 梁园区（区级参考位置）".into(),
             latitude: 34.4460,
             longitude: 115.6350,
         },
     ]
+}
+
+/// V14.31: 把旧版写死在名称里的角色（如旧默认名「公司 · 静安」「宿舍 · 宝山」「老家 · 梁园」）
+/// 拆成可编辑的角色标签 + 简短地点名。用户自定义的名称不含该前缀时保持不动。
+fn upgrade_place_roles(mut settings: Settings) -> Settings {
+    for location in &mut settings.locations {
+        if !location.role.trim().is_empty() {
+            continue;
+        }
+        for legacy in ["公司", "宿舍", "老家"] {
+            let prefix = format!("{legacy} · ");
+            if let Some(rest) = location.name.strip_prefix(&prefix) {
+                let rest = rest.trim().to_string();
+                if !rest.is_empty() {
+                    location.role = legacy.to_string();
+                    location.name = if rest == "梁园" {
+                        "商丘梁园".into()
+                    } else {
+                        rest
+                    };
+                }
+                break;
+            }
+        }
+    }
+    settings
 }
 
 /// Preserve existing custom coordinates/API credentials. Upgrade old one/two
@@ -109,13 +142,18 @@ fn read_settings(app: &AppHandle) -> Settings {
         .and_then(|b| serde_json::from_slice::<Settings>(&b).ok());
     if let Some(original) = saved {
         if validate(&original).is_ok() {
-            let migrated = upgrade_locations(original.clone());
-            if migrated.locations.len() != original.locations.len()
-                || (original.locations.len() == 1 && original.locations[0].name == "上海") {
+            let mut migrated = upgrade_locations(original.clone());
+            let added = migrated.locations.len() != original.locations.len()
+                || (original.locations.len() == 1 && original.locations[0].name == "上海");
+            migrated = upgrade_place_roles(migrated);
+            let renamed = migrated.locations.iter().zip(original.locations.iter()).any(|(a, b)| {
+                a.name != b.name || a.role != b.role
+            });
+            if added || renamed {
                 if let Some(path) = path {
                     let backup = path.with_file_name("weather-v14.before-three-places.json");
                     if !backup.exists() {
-                        let _ = std::fs::copy(&path, backup);
+                        let _ = std::fs::copy(&path, &backup);
                     }
                 }
                 let _ = write_json(app, "weather-v14.json", &migrated);
@@ -139,6 +177,7 @@ fn validate(s: &Settings) -> Result<(), String> {
     for l in &s.locations {
         if l.name.trim().is_empty()
             || l.name.chars().count() > 16
+            || l.role.chars().count() > 8
             || l.description.chars().count() > 80
             || !l.latitude.is_finite()
             || !l.longitude.is_finite()
@@ -573,6 +612,32 @@ mod tests {
         assert!(upgraded.locations[2].name.contains("梁园"));
         assert!(validate(&upgraded).is_ok());
     }
+    #[test]
+    fn legacy_combined_names_are_split_into_role_and_place() {
+        let mut s = Settings::default();
+        s.locations[0].name = "宿舍 · 宝山".into();
+        s.locations[1].name = "公司 · 静安".into();
+        s.locations[2].name = "老家 · 梁园".into();
+        let upgraded = upgrade_place_roles(s);
+        assert_eq!(upgraded.locations[0].role, "宿舍");
+        assert_eq!(upgraded.locations[0].name, "宝山");
+        assert_eq!(upgraded.locations[1].role, "公司");
+        assert_eq!(upgraded.locations[2].role, "老家");
+        assert_eq!(upgraded.locations[2].name, "商丘梁园");
+        assert!(validate(&upgraded).is_ok());
+        // Custom names without the legacy prefix stay untouched.
+        let mut custom = Settings::default();
+        custom.locations[0].name = "我的家".into();
+        custom.locations[0].role = "家".into();
+        let kept = upgrade_place_roles(custom);
+        assert_eq!(kept.locations[0].name, "我的家");
+        assert_eq!(kept.locations[0].role, "家");
+        // A role longer than 8 characters is rejected.
+        let mut long = Settings::default();
+        long.locations[0].role = "一二三四五六七八九".into();
+        assert!(validate(&long).is_err());
+    }
+
     #[test]
     fn invalid_coordinates_and_selection_are_rejected() {
         let mut s = Settings::default();

@@ -8,19 +8,7 @@ import type { CalendarCellViewModel } from '../../../utils/calendar/calendarCell
 import { weekdays } from '../../../utils/calendar/calendarFestivals.ts';
 import {useCalendarWeather} from '../../../weather/CalendarWeatherContext.ts';
 import {calendarDayWeather} from '../../../weather/calendarWeather.ts';
-import {number,weatherCode} from '../../../weather/model.ts';
-
-export function WeatherMark({code,label}:{code:number;label?:string}) {
-  const type=weatherCode(code)[1];
-  return <svg viewBox="0 0 24 24" width="14" height="14" aria-label={label??weatherCode(code)[0]} role="img">
-    {(type==='sun'||type==='cloud-sun')&&<circle cx="9" cy="8" r="5" fill="#e2ac39"/>}
-    {type!=='sun'&&<path d="M5 17h13a4 4 0 0 0 0-8h-1a6 6 0 0 0-11-1 5 5 0 0 0-1 9" fill="#b6cfdf" stroke="#648da7"/>}
-    {type==='storm'&&<path d="M12 10 7 18h4l-1 5 8-10h-5l2-3Z" fill="#ffcd52" stroke="#986215" strokeWidth=".85"/>}
-    {type==='rain'&&<path d="m7 19-1 3m6-3-1 3m6-3-1 3" stroke="#378fca" strokeWidth="2"/>}
-    {type==='snow'&&<path d="M7 20h1m4 1h1m4-1h1" stroke="#378fca" strokeWidth="3"/>}
-    {type==='fog'&&<path d="M4 20h16M7 23h11" stroke="#6a8e9f"/>}
-  </svg>;
-}
+import {number} from '../../../weather/model.ts';
 
 export interface CalendarMonthGridProps {
   /** antd-style 生成的 className 映射 */
@@ -79,7 +67,6 @@ function CalendarMonthGrid(): ReactElement {
               })}
               onClick={() => onSelectDate(cell.date)}
             >
-              {cell.isToday&&<span className="calendar-today-mark" aria-label="今天">今</span>}
               {cell.badgeText && (
                 <span data-holiday-badge className={classNames(styles.tag, badgeClass)}>{cell.badgeText}</span>
               )}
@@ -87,7 +74,7 @@ function CalendarMonthGrid(): ReactElement {
               <span data-lunar-day className={classNames(styles.lunar, { [styles.term]: cell.hasJieQi })}>
                 {cell.displayText}
               </span>
-              <span data-long={dayWeather&& (number(dayWeather.high)+number(dayWeather.low)).length>4||undefined} className="calendar-cell-weather" aria-label={dayWeather?`${dayWeather.label} 最高${number(dayWeather.high)}度 最低${number(dayWeather.low)}度`:undefined}>{dayWeather&&<><WeatherMark code={dayWeather.code} label={dayWeather.label}/><span>{number(dayWeather.high)}/{number(dayWeather.low)}°</span></>}</span>
+              {/* V14.31: 日期格不再放天气图标与高低温，天气只保留在悬停提示里。 */}
             </button>
           </Tooltip>
         );

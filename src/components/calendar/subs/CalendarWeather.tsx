@@ -1,4 +1,4 @@
-import { EnvironmentOutlined, ReloadOutlined, CloseOutlined } from '@ant-design/icons';
+import { ReloadOutlined, CloseOutlined } from '@ant-design/icons';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Dayjs } from 'dayjs';
@@ -14,6 +14,8 @@ import {panelDetails} from '../../../weather/panelDetails.ts';
 import {dayWeatherFacts,uvIndexLabel} from '../../../weather/dayWeatherFacts.ts';
 import {temperaturePoints} from '../../../weather/sky.ts';
 import {windFacts} from '../../../weather/windFacts.ts';
+import {weatherFailure} from '../../../weather/weatherErrors.ts';
+import {rainSummary} from '../../../weather/rainSummary.ts';
 import CalendarWeatherHero from './CalendarWeatherHero.tsx';
 import './calendarWeather.css';
 
@@ -68,6 +70,16 @@ function WeatherGlyph({ code, size = 30, night = false, animated = false }: Weat
       {type === 'fog' && <g className="cw-fog-lines" stroke="#90aabc" strokeWidth="2.5" strokeLinecap="round">
         <path d="M11 44h33M16 50h23"/>
       </g>}
+    </svg>
+  );
+}
+
+/** 地点定位图标（与顶部置顶按钮的图钉不同形）。 */
+function PlacePin() {
+  return (
+    <svg className="cw-place-pin" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 18s5.6-5.2 5.6-9.4A5.6 5.6 0 0 0 4.4 8.6C4.4 12.8 10 18 10 18Z" />
+      <circle cx="10" cy="8.6" r="2" />
     </svg>
   );
 }
@@ -196,6 +208,7 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
     window.addEventListener('calendar-open-weather-settings', open);
     return () => window.removeEventListener('calendar-open-weather-settings', open);
   }, [config]);
+  const retry = () => { if (config) void retrieve(config.settings, true); };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (draft) void save(draft, clearKey ? '' : apiKey.trim() || undefined);
@@ -219,7 +232,7 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
   const source = provider === 'qweather' ? '和风天气' : 'Open-Meteo · CC BY 4.0';
   const attention=selected.isToday?weatherAttention(data,clock):null;
   const showAttention=attention && !(attention.kind==='attention'&&attention.title==='未来两小时预计有降雨');
-  const dataIssues=weatherDataIssues(data,clock,selected.isToday);
+  const rawIssues=weatherDataIssues(data,clock,selected.isToday);
   const timestamps=data?.forecast?.fetchedAt;
   const updated=timestamps ? [
     timestamps.current && '实况 '+timeLabel(timestamps.current),
@@ -227,92 +240,122 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
     timestamps.daily && '每日 '+timeLabel(timestamps.daily),
   ].filter(Boolean).join(' · ') : '';
   const issue = error || data?.forecastError || data?.saveError;
+  /** 异常两种：有缓存灰显继续展示；无缓存折叠空壳，只给原因与操作。 */
+  const failure = weatherFailure(data, error, clock);
+  const needsSetup = data?.provider === 'qweather' && !data.qweatherConfigured;
+  const collapsed = failure.mode === 'empty' || (needsSetup && !data?.forecast);
+  const failureInfo = needsSetup && !data?.forecast
+    ? {kind:'needs-setup', title:'尚未连接和风天气', hint:'请在天气设置中填写和风 API Host 与 Key，保存后会自动刷新。'}
+    : failure.info ?? {kind:'unknown', title:'天气获取失败', hint:'请重试，或到天气设置检查服务配置。'};
+  // 有缓存失败时由顶部失败条统一说明，避免和「数据状态」重复报同一件事。
+  const dataIssues = failure.mode==='cached' ? rawIssues.filter(item=>!/^天气(获取失败|数据已过期|数据暂缺)/.test(item)) : rawIssues;
+  const place = config?.settings.locations[config.settings.selected] ?? data?.location;
+  const placeRole = place?.role?.trim() ?? '';
+  const air = localAir(data?.extras?.air);
+  const airFresh = extraIsFresh(data?.extras?.air, clock, 60 * 60000);
+  const band = chineseAirBand(air);
+  const showAir = selected.isToday && !!data?.qweatherConfigured && provider === 'qweather';
   /** 唯一关键降水结论：本地实况 / 本地短时预报 / 周边雷达三路信号互不覆盖。 */
-  const rainBlock = selected.isToday && data?.qweatherConfigured ? (() => {
-    if (rainNow?.active) {
-      return {tone:'observed', title:`本地实况 · 当前${rainNow.label}`, note: rainNow.nowcast ? `短时预报：预计持续至约 ${timeLabel(rainNow.nowcast.until / 1000)}` : ''};
-    }
-    if (rainNow?.nowcast) {
-      return {tone:'forecast', title:`本地预报 · ${rainNow.nowcast.text}`, note:`实况为${rainNow.observed.label} · ${timeLabel(rainNow.nowcast.from / 1000)}–${timeLabel(rainNow.nowcast.until / 1000)}`};
-    }
-    if (rainNow?.nearby) {
-      return {tone: rainNow.nearby.etaCertain ? 'near-amber' : 'near', title:'附近雷达有雨带', note:'当前位置暂未监测到降雨；是否移来及到达时间仍需观察'};
-    }
-    return {tone:'dry', title: details.rain, note: details.rainNote};
-  })() : null;
+  const rainBlock = rainSummary(rainNow, {
+    isToday: selected.isToday,
+    configured: !!data?.qweatherConfigured,
+    dryTitle: details.rain,
+    dryNote: details.rainNote,
+  });
 
   return (
-    <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel aria-label="公司、宿舍和老家天气">
-      <CalendarWeatherHero selected={selected} loading={busy&&!data} selectedDate={selectedDate} data={data} error={issue || ''} stale={stale} actions={
+    <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel aria-label="常驻地点与出行天气">
+      <CalendarWeatherHero selected={selected} loading={busy&&!data} selectedDate={selectedDate} data={data} error={issue || ''} stale={stale} failureTitle={failure.mode==='empty'?failureInfo.title:undefined} actions={
         <div className="cw-actions">
-          <label className="cw-place-picker"><EnvironmentOutlined/><select aria-label="天气地点" value={config?.settings.selected??0} disabled={!config||saving} onChange={event=>{if(config){void save({...config.settings,selected:Number(event.target.value)});}}}>
-            {config?config.settings.locations.map((place,index)=><option key={index} value={index}>{place.name}</option>):<option>地点</option>}
-          </select></label>
+          <label className="cw-place-picker"><PlacePin/>{placeRole && <span className="cw-role-tag">{placeRole}</span>}<select aria-label="天气地点" value={config?.settings.selected??0} disabled={!config||saving} onChange={event=>{if(config){void save({...config.settings,selected:Number(event.target.value)});}}}>
+            {config?config.settings.locations.map((item,index)=><option key={index} value={index}>{item.role?`${item.role} · ${item.name}`:item.name}</option>):<option>{place?.name ?? '地点'}</option>}
+          </select><svg className="cw-place-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></label>
         </div>
       }/>
-      <div className="cw-glance" data-busy-layout={!!(showAttention||(dataIssues.length&&selected.isToday))||undefined} data-daily-only={!selected.isToday&&selected.available&&!hours.length||undefined}>
-        {split&&<div className="cw-periods" aria-label="昼夜降水概率">
-          <div><span>白天降水概率</span><b>{probabilityLabel(dayRain)}</b></div>
-          <div><span>夜间降水概率</span><b>{probabilityLabel(nightRain)}</b></div>
-        </div>}
-        {attention && showAttention && (
-          <div className={'cw-glance-alert cw-glance-alert-'+attention.kind} title={attention.title+' · '+attention.detail} role="status">
-            <span className="cw-glance-alert-mark">{attention.kind==='official'?'⚠':'●'}</span>
-            <span>{attention.kind==='official'?'官方预警 · ':!selected.isToday?'今日提醒 · ':''}{attention.title}</span>
+      <div className="cw-glance" data-failure={failure.mode==='cached'?'cached':undefined} data-busy-layout={!!(showAttention||(dataIssues.length&&selected.isToday))||undefined} data-daily-only={!selected.isToday&&selected.available&&!hours.length||undefined}>
+        {failure.mode==='cached' && (
+          <div className="cw-failure-bar" role="status">
+            <span className="cw-failure-bar-text">更新失败，当前显示 {timeLabel(failure.at ?? 0)} 的数据</span>
+            <span className="cw-failure-bar-actions">
+              <button type="button" onClick={retry} disabled={busy||saving||!config}>{busy?'重试中…':'重试'}</button>
+              <button type="button" onClick={openSettings} disabled={!config}>天气设置</button>
+            </span>
           </div>
         )}
-        {!selected.isPast && dataIssues.length>0 && (selected.available||hours.length>0) && (
-          <div className="cw-glance-status" role="status">数据状态 · {dataIssues.join(' · ')}</div>
-        )}
-        {selected.isToday&&data?.qweatherConfigured&&rainBlock&&<div className="cw-rain-block" data-rain-tone={rainBlock.tone} data-rain-wet={details.wetRain}><p className="cw-rain-summary">{rainBlock.title}</p>{rainBlock.note&&<p className="cw-rain-note">{rainBlock.note}</p>}</div>}
-        {selected.isToday && data?.qweatherConfigured && provider==='qweather' && (() => {
-          const air=localAir(data?.extras?.air);
-          const fresh=extraIsFresh(data?.extras?.air,clock,60*60000);
-          const band=chineseAirBand(air);
-          return <div className={'cw-glance-air'+(!fresh?' is-stale':'')} data-aqi-risk={band.risk} title={[air?.primaryPollutant?.name,details.pollutants].filter(Boolean).join(' · ')}>
-            <span className="cw-glance-label">{air?.primaryPollutant?.name&&air.aqi!=null&&air.aqi>100?air.primaryPollutant.name:'空气质量'}</span>
-            <strong>{air ? `AQI ${number(air.aqi)} · ${band.label}` : '数据暂缺'}</strong>
-            <span className="cw-air-particles">{details.pollutants}</span>
-
-            {air && !fresh && <span className="cw-glance-stale">旧数据</span>}
-          </div>;
-        })()}
-        {facts&&<div className={"cw-day-facts"+(facts.today?"":" cw-day-facts-future")} aria-label={`${selectedDate.format('M月D日')}天气要点`}>
-          {(facts.today||facts.uv!=null)&&<div className="cw-fact-uv" title={`采用中国天气网五档强度。${facts.uvProtection.tip}`}><span className="cw-fact-label"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2M3.6 3.6 5 5m10 10 1.4 1.4M3.6 16.4 5 15M15 5l1.4-1.4"/></svg>{facts.today?'当前紫外线':'当日最高UV'}</span><strong className="cw-uv-protection" data-uv-risk={facts.uvProtection.risk}>{facts.uv!=null?`${uvIndexLabel(facts.uv)} · ${facts.uvProtection.strength}`:facts.uvProtection.label}</strong>
-            <p className="cw-uv-guidance">{facts.uvStale?<span>旧UV · </span>:null}{facts.showUvMax&&<span className="cw-uv-maximum">今日最高 {uvIndexLabel(facts.uvMax)}<br/></span>}{facts.uvProtection.guidance}</p>
-          </div>}
-          {(facts.today||wind.level!=null)&&<div className="cw-fact-wind" data-wind-risk={wind.risk} title={`${wind.observation}。${wind.speed!=null?`风速 ${number(wind.speed,' km/h')}。`:''}${wind.advice}`}>
-            <span className="cw-fact-label"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 18V2m0 2 12 1v6L4 9m4-5v6m4-5v6M2 18h5"/></svg>{facts.today?'当前风况':'当日最大风力'}</span>
-            <strong className="cw-wind-level">{wind.direction&&facts.today?wind.direction+' · ':''}{wind.level!=null?wind.level+'级':'数据暂缺'}</strong>
-            {wind.level!=null&&<p className="cw-wind-advice">{wind.level<=3?wind.observation.split('，')[0]:wind.advice}</p>}
-          </div>}
-        </div>}
-        {hours.length>0?<div className="cw-glance-forecast" title={timestamps?.hourly?"逐小时预报 · "+timeLabel(timestamps.hourly)+" 获取":undefined}>
-          <div className="cw-glance-heading"><span>{heading}</span><span className="cw-hour-controls" hidden={hours.length<=6}>{stale?'旧预报':null}<button type="button" disabled={hourStart<=0} aria-label="前六小时" onClick={()=>forecastStrip.current?.scrollBy({left:-forecastStrip.current.clientWidth,behavior:'smooth'})}>‹</button><button type="button" disabled={hourStart+6>=hours.length} aria-label="后六小时" onClick={()=>forecastStrip.current?.scrollBy({left:forecastStrip.current.clientWidth,behavior:'smooth'})}>后续 ›</button></span></div>
-          <div className="cw-glance-hours" ref={forecastStrip} onScroll={event=>setHourStart(Math.max(0,Math.round(event.currentTarget.scrollLeft/(event.currentTarget.clientWidth/6))))} tabIndex={0} aria-label="逐小时天气，横向滚动查看后续时段">
-            {hours.map((h,i)=>(
-              <div className="cw-glance-hour" key={h.time}>
-                <span>{inCurrentHour(h.time)?"本小时":timeLabel(h.time)}</span>
-                <WeatherGlyph code={h.code} size={23} night={isHourlyNight(h.time,data?.forecast)}/>
-                <strong>{number(h.temp,'°')}</strong>
-                {hours.length>1&&<svg className="cw-curve" viewBox="0 0 40 22" preserveAspectRatio="none" aria-hidden="true">
-                  {curve[i] && <>
-                    {curve[i].before!=null&&<line x1="0" y1={curve[i].before} x2="20" y2={curve[i].y}/>}
-                    {curve[i].after!=null&&<line x1="20" y1={curve[i].y} x2="40" y2={curve[i].after}/>}
-                    <circle cx="20" cy={curve[i].y} r="2.6"/>
-                  </>}
-                </svg>}
-                {h.probability!=null && <small title="降水概率" aria-label={"降水概率 "+probabilityLabel(h.probability)}>{probabilityLabel(h.probability)}</small>}
+        {collapsed ? (
+          <div className="cw-failure-card" role="alert" data-kind={failureInfo.kind}>
+            <strong>{failureInfo.title}</strong>
+            <p>{failureInfo.hint}</p>
+            <div className="cw-failure-actions">
+              <button type="button" className="cw-btn-primary" onClick={retry} disabled={busy||saving||!config}>{busy?'正在重试…':'重试'}</button>
+              <button type="button" onClick={openSettings} disabled={!config}>天气设置</button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {split&&<div className="cw-periods" aria-label="昼夜降水概率">
+              <div><span>白天降水概率</span><b>{probabilityLabel(dayRain)}</b></div>
+              <div><span>夜间降水概率</span><b>{probabilityLabel(nightRain)}</b></div>
+            </div>}
+            {attention && showAttention && (
+              <div className={'cw-glance-alert cw-glance-alert-'+attention.kind} title={attention.title+' · '+attention.detail} role="status">
+                <span className="cw-glance-alert-mark">{attention.kind==='official'?'⚠':'●'}</span>
+                <span>{attention.kind==='official'?'官方预警 · ':!selected.isToday?'今日提醒 · ':''}{attention.title}</span>
               </div>
-            ))}
-          </div>
-        </div>:selected.available&&!data?.forecast?.sectionErrors?.hourly&&<p className="cw-glance-empty">{selected.empty}</p>}
-        {!selected.isToday&&selected.available&&!hours.length&&selected.high!=null&&selected.low!=null&&
-          <div className="cw-range"><span>昼夜温差</span><strong>{number(selected.high-selected.low,'°')}</strong></div>}
-        {details.sun&&<div className="cw-sun-times"><span>日出 <strong>{details.sun.rise}</strong></span><span>日落 <strong>{details.sun.set}</strong></span></div>}
+            )}
+            {!selected.isPast && dataIssues.length>0 && (selected.available||hours.length>0) && (
+              <div className="cw-glance-status" role="status">数据状态 · {dataIssues.join(' · ')}</div>
+            )}
+            {selected.isToday&&data?.qweatherConfigured&&rainBlock&&<div className="cw-rain-block" data-rain-tone={rainBlock.tone} data-rain-wet={details.wetRain}><p className="cw-rain-summary">{rainBlock.title}</p>{rainBlock.note&&<p className="cw-rain-note">{rainBlock.note}</p>}</div>}
+            {(showAir || facts || wind.level!=null) && (
+              <div className="cw-metrics" aria-label="空气质量、风况与紫外线">
+                {showAir && (
+                  <span className={'cw-metric cw-glance-air'+(!airFresh?' is-stale':'')} data-aqi-risk={band.risk} title={[air?.primaryPollutant?.name,details.pollutants].filter(Boolean).join(' · ') || '空气质量'}>
+                    {air ? `AQI ${number(air.aqi)} ${band.label}` : 'AQI 暂缺'}{air && !airFresh ? ' · 旧' : ''}
+                  </span>
+                )}
+                {showAir && facts && wind.level!=null && <i className="cw-metric-sep" aria-hidden="true"/>}
+                {facts && (facts.today || wind.level!=null) && (
+                  <span className="cw-metric cw-fact-wind" data-wind-risk={wind.risk} title={`${wind.observation}。${wind.speed!=null?`风速 ${number(wind.speed,' km/h')}。`:''}${wind.advice}`}>
+                    {facts.today && wind.direction ? wind.direction+' ' : ''}{wind.level!=null ? wind.level+' 级' : '风况暂缺'}
+                  </span>
+                )}
+                {facts && (facts.today || wind.level!=null) && (facts.today || facts.uv!=null) && <i className="cw-metric-sep" aria-hidden="true"/>}
+                {facts && (facts.today || facts.uv!=null) && (
+                  <span className="cw-metric cw-fact-uv" data-uv-risk={facts.uvProtection.risk} title={`采用中国天气网五档强度。${facts.uvProtection.tip}${facts.showUvMax?` 今日最高 ${uvIndexLabel(facts.uvMax)}`:''}`}>
+                    {facts.uv!=null?`UV ${uvIndexLabel(facts.uv)} ${facts.uvProtection.strength}`:(facts.uvStale?'UV 旧数据':'UV 暂缺')}
+                  </span>
+                )}
+              </div>
+            )}
+            {hours.length>0?<div className="cw-glance-forecast" title={timestamps?.hourly?"逐小时预报 · "+timeLabel(timestamps.hourly)+" 获取":undefined}>
+              <div className="cw-glance-heading"><span>{heading}</span><span className="cw-hour-controls" hidden={hours.length<=6}>{stale?'旧预报':null}<button type="button" disabled={hourStart<=0} aria-label="前六小时" onClick={()=>forecastStrip.current?.scrollBy({left:-forecastStrip.current.clientWidth,behavior:'smooth'})}>‹</button><button type="button" disabled={hourStart+6>=hours.length} aria-label="后六小时" onClick={()=>forecastStrip.current?.scrollBy({left:forecastStrip.current.clientWidth,behavior:'smooth'})}>后续 ›</button></span></div>
+              <div className="cw-glance-hours" ref={forecastStrip} onScroll={event=>setHourStart(Math.max(0,Math.round(event.currentTarget.scrollLeft/(event.currentTarget.clientWidth/6))))} tabIndex={0} aria-label="逐小时天气，横向滚动查看后续时段">
+                {hours.map((h,i)=>(
+                  <div className="cw-glance-hour" key={h.time}>
+                    <span>{inCurrentHour(h.time)?"本小时":timeLabel(h.time)}</span>
+                    <WeatherGlyph code={h.code} size={23} night={isHourlyNight(h.time,data?.forecast)}/>
+                    <strong>{number(h.temp,'°')}</strong>
+                    {hours.length>1&&<svg className="cw-curve" viewBox="0 0 40 22" preserveAspectRatio="none" aria-hidden="true">
+                      {curve[i] && <>
+                        {curve[i].before!=null&&<line x1="0" y1={curve[i].before} x2="20" y2={curve[i].y}/>}
+                        {curve[i].after!=null&&<line x1="20" y1={curve[i].y} x2="40" y2={curve[i].after}/>}
+                        <circle cx="20" cy={curve[i].y} r="2.6"/>
+                      </>}
+                    </svg>}
+                    {h.probability!=null && <small title="降水概率" aria-label={"降水概率 "+probabilityLabel(h.probability)}>{probabilityLabel(h.probability)}</small>}
+                  </div>
+                ))}
+              </div>
+            </div>:selected.available&&!data?.forecast?.sectionErrors?.hourly&&<p className="cw-glance-empty">{selected.empty}</p>}
+            {!selected.isToday&&selected.available&&!hours.length&&selected.high!=null&&selected.low!=null&&
+              <div className="cw-range"><span>昼夜温差</span><strong>{number(selected.high-selected.low,'°')}</strong></div>}
+            {details.sun&&<div className="cw-sun-times"><span>日出 <strong>{details.sun.rise}</strong></span><span>日落 <strong>{details.sun.set}</strong></span></div>}
+          </>
+        )}
         <div className="cw-glance-bottom">
           <span title={updated?'获取时间 · '+updated:undefined}>{source} · {ageLabel(data?.forecastFetchedAt ?? 0,clock)}</span>
-          <button type="button" onClick={()=>{if(config)void retrieve(config.settings,true)}} disabled={busy||saving||!config} aria-label="刷新天气" title="刷新天气"><ReloadOutlined/></button>
+          <button type="button" onClick={retry} disabled={busy||saving||!config} aria-label="刷新天气" title="刷新天气"><ReloadOutlined/></button>
         </div>
       </div>
       {editing && draft && (
@@ -322,16 +365,17 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
               <strong>天气设置</strong>
               <button type="button" onClick={() => setEditing(false)} aria-label="关闭设置"><CloseOutlined /></button>
             </div>
-            <p className="cw-helper">地点为参考坐标，可以按需修改。</p>
+            <p className="cw-helper">地点为参考坐标，可以按需修改。角色标签仅用于区分地点（如宿舍、公司、老家），留空则不显示。</p>
             {draft.locations.map((l, i) => (
               <div className="cw-place-editor" key={i}>
                 <label>地点<input required maxLength={16} value={l.name} onChange={e => setDraft({ ...draft, locations: draft.locations.map((v, n) => n === i ? { ...v, name: e.target.value } : v) })}/></label>
+                <label>角色（可选）<input maxLength={8} placeholder="如 宿舍 / 公司" value={l.role ?? ''} onChange={e => setDraft({ ...draft, locations: draft.locations.map((v, n) => n === i ? { ...v, role: e.target.value } : v) })}/></label>
                 <label>经度<input required type="number" step="any" min="-180" max="180" value={l.longitude} onChange={e => setDraft({ ...draft, locations: draft.locations.map((v, n) => n === i ? { ...v, longitude: e.target.valueAsNumber } : v) })}/></label>
                 <label>纬度<input required type="number" step="any" min="-90" max="90" value={l.latitude} onChange={e => setDraft({ ...draft, locations: draft.locations.map((v, n) => n === i ? { ...v, latitude: e.target.valueAsNumber } : v) })}/></label>
                 <label>说明<input maxLength={80} value={l.description} onChange={e => setDraft({ ...draft, locations: draft.locations.map((v,n) => n === i ? { ...v, description: e.target.value } : v) })}/></label>
               </div>
             ))}
-            {draft.locations.length < 5 && <button type="button" className="cw-add-place" onClick={() => setDraft({ ...draft, locations: [...draft.locations, { name: '其他地点', description: '可自行修改坐标', latitude: 31.23, longitude: 121.47 }] })}>＋ 添加地点</button>}
+            {draft.locations.length < 5 && <button type="button" className="cw-add-place" onClick={() => setDraft({ ...draft, locations: [...draft.locations, { name: '其他地点', role: '', description: '可自行修改坐标', latitude: 31.23, longitude: 121.47 }] })}>＋ 添加地点</button>}
             <label>天气服务<select value={draft.provider} onChange={e => setDraft({ ...draft, provider: e.target.value as Settings['provider'] })}><option value="qweather">和风天气（中国服务商，默认）</option><option value="open-meteo">Open-Meteo（可选）</option></select></label>
             <p className="cw-helper">和风天气用于当前、逐小时、多日及短时降雨。请填写自己账户的 Host 和 API Key，接口权限、费用和额度以账户为准。</p>
             <label>和风 API Host<input placeholder="xxx.qweatherapi.com" value={draft.host} onChange={e => setDraft({ ...draft, host: e.target.value })}/></label>

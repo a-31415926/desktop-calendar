@@ -16,6 +16,7 @@ export interface Sky {
   night: number;
   city: number;
   shanghai: number;
+  shangqiu: number;
   fallSpeed: number;
 }
 export const motionLevels = {
@@ -61,6 +62,13 @@ export function skyFor(data: WeatherData | null, day: Selected, now: number): Sk
     place.latitude <= 31.9 &&
     place.longitude >= 120.85 &&
     place.longitude <= 122;
+  // Stylised Shangqiu old-city gate only around the Shangqiu reference area.
+  const shangqiu =
+    !!place &&
+    place.latitude >= 33.9 &&
+    place.latitude <= 34.9 &&
+    place.longitude >= 115.1 &&
+    place.longitude <= 116.2;
   const speed = day.isToday ? data?.forecast?.current?.wind_speed_10m : day.wind;
   const wind =
     speed != null && Number.isFinite(speed) ? Math.max(0, Math.min(1, speed / 55)) : 0.15;
@@ -90,6 +98,7 @@ export function skyFor(data: WeatherData | null, day: Selected, now: number): Sk
     squall: typhoon ? 1 : 0,
     city: valid ? 1 : 0,
     shanghai: shanghai ? 1 : 0,
+    shangqiu: shangqiu && !shanghai ? 1 : 0,
     fallSpeed: particles.count ? 1 / particles.seconds : 1,
   };
 }

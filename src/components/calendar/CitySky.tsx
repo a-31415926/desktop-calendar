@@ -45,15 +45,15 @@ export default function CitySky(props: Props) {
       last = 0;
       if (!active || !visible || document.hidden) return;
       const rect = el.getBoundingClientRect();
-      const ratio = Math.min(2.25, (devicePixelRatio * rect.width) / 372);
-      const width = Math.round(372 * ratio),
-        height = Math.round(240 * ratio);
+      const ratio = Math.min(2, (devicePixelRatio * rect.width) / 776);
+      const width = Math.round(776 * ratio),
+        height = Math.round(596 * ratio);
       if (width < 1 || height < 1) return;
       if (el.width !== width || el.height !== height) {
         el.width = width;
         el.height = height;
       }
-      ctx.setTransform(width / 372, 0, 0, height / 240, 0, 0);
+      ctx.setTransform(width / 776, 0, 0, height / 596, 0, 0);
       render(performance.now());
     };
     update.current = (next) => {

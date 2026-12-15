@@ -95,7 +95,7 @@ function CalendarFooter(): ReactElement | null {
             </div>
           )}
           {countdown && 'days' in countdown && (
-            <div className={styles.countdown} title={`${countdown.date} · ${countdown.name}放假`} data-holiday-countdown>
+            <div className={styles.countdown} title={`${countdown.date} · ${countdown.name}放假`} data-holiday-countdown data-near={countdown.days <= 15 ? 'true' : undefined}>
               <ClockCircleOutlined className={styles.countdownIcon} />
               <span>距{countdown.name} <strong>{countdown.days} 天</strong></span>
             </div>
@@ -110,13 +110,13 @@ function CalendarFooter(): ReactElement | null {
             <div className={styles.yiJiContainer}>
               <div className={styles.yiJiItem}>
                 <div className={classNames(styles.yiJiBadge, styles.yiBadge)}>宜</div>
-                <Tooltip title={selectedLunar.getDayYi().join(' · ')}>
+                <Tooltip title={selectedLunar.getDayYi().join(' · ')} trigger={['hover', 'click']}>
                   <div className={styles.yiJiText}>{selectedLunar.getDayYi().join(' · ')}</div>
                 </Tooltip>
               </div>
               <div className={styles.yiJiItem}>
                 <div className={classNames(styles.yiJiBadge, styles.jiBadge)}>忌</div>
-                <Tooltip title={selectedLunar.getDayJi().join(' · ')}>
+                <Tooltip title={selectedLunar.getDayJi().join(' · ')} trigger={['hover', 'click']}>
                   <div className={styles.yiJiText}>{selectedLunar.getDayJi().join(' · ')}</div>
                 </Tooltip>
               </div>
