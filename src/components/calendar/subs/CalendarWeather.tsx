@@ -218,6 +218,7 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
   const provider = data?.provider ?? config?.settings.provider ?? 'qweather';
   const source = provider === 'qweather' ? '和风天气' : 'Open-Meteo · CC BY 4.0';
   const attention=selected.isToday?weatherAttention(data,clock):null;
+  const showAttention=attention && !(attention.kind==='attention'&&attention.title==='未来两小时预计有降雨');
   const dataIssues=weatherDataIssues(data,clock,selected.isToday);
   const timestamps=data?.forecast?.fetchedAt;
   const updated=timestamps ? [
@@ -236,27 +237,27 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
           </select></label>
         </div>
       }/>
-      <div className="cw-glance" data-daily-only={!selected.isToday&&selected.available&&!hours.length||undefined}>
+      <div className="cw-glance" data-busy-layout={!!(showAttention||(dataIssues.length&&selected.isToday))||undefined} data-daily-only={!selected.isToday&&selected.available&&!hours.length||undefined}>
         {split&&<div className="cw-periods" aria-label="昼夜降水概率">
           <div><span>白天降水概率</span><b>{probabilityLabel(dayRain)}</b></div>
           <div><span>夜间降水概率</span><b>{probabilityLabel(nightRain)}</b></div>
         </div>}
-        {attention && !(selected.isToday&&attention.kind==='attention'&&attention.title==='未来两小时预计有降雨') && (
-          <div className={'cw-glance-alert cw-glance-alert-'+attention.kind} title={attention.detail} role="status">
+        {attention && showAttention && (
+          <div className={'cw-glance-alert cw-glance-alert-'+attention.kind} title={attention.title+' · '+attention.detail} role="status">
             <span className="cw-glance-alert-mark">{attention.kind==='official'?'⚠':'●'}</span>
-            <span>{attention.kind==='official'?'当前官方预警 · ':!selected.isToday?'今日提醒 · ':''}{attention.title}</span>
+            <span>{attention.kind==='official'?'官方预警 · ':!selected.isToday?'今日提醒 · ':''}{attention.title}</span>
           </div>
         )}
         {!selected.isPast && dataIssues.length>0 && (selected.available||hours.length>0) && (
           <div className="cw-glance-status" role="status">数据状态 · {dataIssues.join(' · ')}</div>
         )}
-        {selected.isToday&&data?.qweatherConfigured&&<div className="cw-rain-block" data-rain-wet={details.wetRain}><p className="cw-rain-summary">{rainNow?.active?'出门带伞，留意路面湿滑':details.rain}</p>{(rainNow?.conflict||details.rainNote)&&<p className="cw-rain-note">{rainNow?.conflict?'实况为'+weatherCode(data!.forecast!.current!.weather_code)[0]+' · 附近短时预报有雨':details.rainNote}</p>}</div>}
+        {selected.isToday&&data?.qweatherConfigured&&<div className="cw-rain-block" data-rain-wet={details.wetRain}><p className="cw-rain-summary">{rainNow?.active?'出门带伞，留意路面湿滑':details.rain}</p>{(rainNow?.conflict||details.rainNote)&&<p className="cw-rain-note">{rainNow?.conflict?'实况为'+weatherCode(data!.forecast!.current!.weather_code)[0]+' · 附近短时预报有雨':details.rainNote.replace('与小时预报有差异，建议备伞','与小时预报有差异')}</p>}</div>}
         {selected.isToday && data?.qweatherConfigured && provider==='qweather' && (() => {
           const air=localAir(data?.extras?.air);
           const fresh=extraIsFresh(data?.extras?.air,clock,60*60000);
           const band=chineseAirBand(air);
-          return <div className={'cw-glance-air'+(!fresh?' is-stale':'')} data-aqi-risk={band.risk}>
-            <span className="cw-glance-label">当前空气质量{air?.primaryPollutant?.name&&air.aqi!=null&&air.aqi>100?` · 首污 ${air.primaryPollutant.name}`:""}</span>
+          return <div className={'cw-glance-air'+(!fresh?' is-stale':'')} data-aqi-risk={band.risk} title={[air?.primaryPollutant?.name,details.pollutants].filter(Boolean).join(' · ')}>
+            <span className="cw-glance-label">{air?.primaryPollutant?.name&&air.aqi!=null&&air.aqi>100?air.primaryPollutant.name:'空气质量'}</span>
             <strong>{air ? `AQI ${number(air.aqi)} · ${band.label}` : '数据暂缺'}</strong>
             <span className="cw-air-particles">{details.pollutants}</span>
 
@@ -267,11 +268,10 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
           {(facts.today||facts.uv!=null)&&<div className="cw-fact-uv" title={`采用中国天气网五档强度。${facts.uvProtection.tip}`}><span className="cw-fact-label"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2M3.6 3.6 5 5m10 10 1.4 1.4M3.6 16.4 5 15M15 5l1.4-1.4"/></svg>{facts.today?'当前紫外线':'当日最高UV'}</span><strong className="cw-uv-protection" data-uv-risk={facts.uvProtection.risk}>{facts.uv!=null?`${uvIndexLabel(facts.uv)} · ${facts.uvProtection.strength}`:facts.uvProtection.label}</strong>
             <p className="cw-uv-guidance">{facts.uvStale?<span>旧UV · </span>:null}{facts.showUvMax&&<span className="cw-uv-maximum">今日最高 {uvIndexLabel(facts.uvMax)}<br/></span>}{facts.uvProtection.guidance}</p>
           </div>}
-          {(facts.today||wind.level!=null)&&<div className="cw-fact-wind" data-wind-risk={wind.risk} title={`依据标准风级表的现象说明，出行建议仅供参考。${wind.speed!=null?`风速 ${number(wind.speed,' km/h')}。`:''}${wind.advice}`}>
+          {(facts.today||wind.level!=null)&&<div className="cw-fact-wind" data-wind-risk={wind.risk} title={`${wind.observation}。${wind.speed!=null?`风速 ${number(wind.speed,' km/h')}。`:''}${wind.advice}`}>
             <span className="cw-fact-label"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 18V2m0 2 12 1v6L4 9m4-5v6m4-5v6M2 18h5"/></svg>{facts.today?'当前风况':'当日最大风力'}</span>
             <strong className="cw-wind-level">{wind.direction&&facts.today?wind.direction+' · ':''}{wind.level!=null?wind.level+'级':'数据暂缺'}</strong>
-            <p className="cw-wind-observation">{wind.observation}</p>
-            {wind.level!=null&&<p className="cw-wind-advice">{wind.advice}</p>}
+            {wind.level!=null&&<p className="cw-wind-advice">{wind.level<=3?wind.observation.split('，')[0]:wind.advice}</p>}
           </div>}
         </div>}
         {hours.length>0?<div className="cw-glance-forecast" title={timestamps?.hourly?"逐小时预报 · "+timeLabel(timestamps.hourly)+" 获取":undefined}>
@@ -335,4 +335,3 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
     </section>
   );
 }
-

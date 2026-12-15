@@ -1,11 +1,11 @@
-/* V14.29 | The whole popup uses a fixed canvas. Only the upper left moves. */
+/* V14.30 | The whole popup uses a fixed canvas. Only the upper left moves. */
 [data-calendar-shell][data-calendar-layout="wide"][data-theme] {
   --text-main:#162f46!important;
   --text-sec:#486278!important;
   --card-bg:#f8fbfe!important;
   --accent:#1269ad!important;
   --line:color-mix(in srgb,var(--text-sec) 18%,transparent);
-  --small:calc(11.5px * var(--reading));
+  --small:calc(12.5px * var(--reading));
   --medium:calc(13px * var(--reading));
   --body:calc(15px * var(--reading));
   --sky-tint:#a6cee6;
@@ -46,13 +46,14 @@
   transition:color 580ms ease;
 }
 [data-calendar-shell][data-calendar-layout="wide"] canvas.calendar-weather-atmosphere {
-  position:absolute;left:0;top:0;width:372px;height:240px;display:block;
+  position:absolute;left:18px;top:49px;width:300px;height:144px;display:block;
   pointer-events:none;z-index:0;border-radius:0;
-  mask-image:linear-gradient(to right,#000 64%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 77%,transparent 98%),linear-gradient(to right,transparent 15%,#000 56%,#000 73%,transparent 82%);
+  mask-composite:intersect;
 }
 [data-calendar-shell][data-theme] :is(input,select,button,span,.calendar-wide-header,.calendar-wide-columns) {font-family:var(--font)}
-[data-calendar-shell][data-theme] .calendar-wide-header {border-bottom:0}
-[data-calendar-shell][data-theme][data-calendar-layout="wide"] .calendar-wide-weather {border:0}
+[data-calendar-shell][data-theme] .calendar-wide-header {border-bottom:1px solid var(--line)}
+[data-calendar-shell][data-theme][data-calendar-layout="wide"] .calendar-wide-weather {border-right:1px solid var(--line)}
 [data-calendar-shell][data-theme] .calendar-wide-header>div>div:first-child>div:first-child {font-size:calc(19px * var(--reading))}
 [data-calendar-shell][data-theme] .calendar-wide-header>div>div:first-child>div:nth-child(2) {font-size:var(--medium);color:var(--text-sec)}
 [data-calendar-shell][data-theme] .calendar-wide-header button {color:var(--text-main)}
@@ -77,11 +78,11 @@
 [data-calendar-shell][data-theme] [data-calendar-footer] :is([data-date-status], [data-date-status] span,[data-date-status] button) {font-size:var(--medium)}
 [data-calendar-shell][data-theme] [data-calendar-footer] [data-yi-ji]>div:nth-child(2)>div>div>div:last-child {font-size:calc(14px * var(--reading))}
 [data-calendar-shell][data-theme] .calendar-wide-weather .calendar-weather-hero {
-  position:relative;flex:0 0 143px;height:143px;min-height:143px;overflow:hidden;color:var(--text-main);
+  position:relative;flex:0 0 112px;height:112px;min-height:112px;overflow:hidden;color:var(--text-main);
 }
 [data-calendar-shell][data-theme] .calendar-wide-weather .wh-content {
   display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
-  padding:5px 12px;box-sizing:border-box;height:100%;gap:4px;
+  padding:5px 10px;box-sizing:border-box;height:100%;gap:4px;
 }
 [data-calendar-shell][data-theme] .wh-eyebrow {
   display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;width:100%;height:24px;
@@ -98,45 +99,48 @@
 [data-calendar-shell][data-theme] .calendar-wide-weather .wh-primary strong {font-size:calc(19px * var(--reading));font-weight:600;white-space:nowrap}
 [data-calendar-shell][data-theme] .calendar-wide-weather .wh-primary strong[data-long]:not(:only-child) {font-size:calc(15px * var(--reading))}
 [data-calendar-shell][data-theme] .calendar-wide-weather .wh-primary strong:only-child {line-height:39px;font-size:calc(17px * var(--reading))}
-[data-calendar-shell][data-theme] .calendar-wide-weather .wh-temperature {order:-1;font-weight:600;letter-spacing:-1.6px;font-size:calc(38px * var(--reading));white-space:nowrap}
+[data-calendar-shell][data-theme] .calendar-wide-weather .wh-temperature {font-weight:650;letter-spacing:-1.6px;font-size:calc(35px * var(--reading));white-space:nowrap}
 [data-calendar-shell][data-theme] .calendar-wide-weather .wh-meta,
 [data-calendar-shell][data-theme] .wh-rain-source {color:var(--text-main);font-size:var(--small);line-height:15px;font-weight:500}
 [data-calendar-shell][data-theme] .wh-rain-source {font-size:calc(11px * var(--reading));color:var(--text-sec)}
 [data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance {
-  padding:3px 12px 0;gap:4px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0;background:none;
+  padding:2px 10px 0;gap:7px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0;background:none;
 }
 [data-calendar-shell][data-theme] .cw-glance>* {flex-shrink:0}
 [data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-alert {padding:4px 7px;line-height:16px;font-size:var(--small);max-height:42px}
-[data-calendar-shell][data-theme] .cw-rain-block {padding:2px 0;line-height:15px}
-[data-calendar-shell][data-theme] .cw-rain-block[data-rain-wet] {border:0;border-radius:0;background:transparent}
-[data-calendar-shell][data-theme] .cw-rain-summary {font-size:var(--small);color:var(--hint);font-weight:600;line-height:15px}
-[data-calendar-shell][data-theme] .cw-rain-note {margin:2px 0 0;font-size:calc(11px * var(--reading));line-height:14px}
+[data-calendar-shell][data-theme] .cw-rain-block {padding:4px 0;line-height:17px}
+[data-calendar-shell][data-theme] .cw-rain-block[data-rain-wet="true"] {border-left:3px solid #dc9c32;padding:5px 7px;border-radius:7px;background:color-mix(in srgb,#eeb33e 14%,transparent)}
+[data-calendar-shell][data-theme] .cw-rain-summary {font-size:var(--small);color:var(--hint);font-weight:600;line-height:18px}
+[data-calendar-shell][data-theme] .cw-rain-note {margin:3px 0 0;font-size:calc(11.5px * var(--reading));line-height:16px}
 [data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-air[data-aqi-risk] {
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px;padding:5px 0 1px;
-  background:transparent;backdrop-filter:none;border:0;border-top:1px solid var(--line);border-radius:0;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 4px;padding:6px 9px;
+  background:color-mix(in srgb,var(--aqi-bg,var(--card-bg)) 68%,var(--card-bg));border:1px solid color-mix(in srgb,var(--aqi-border,var(--stroke)) 70%,transparent);border-radius:9px;
 }
 [data-calendar-shell][data-theme] .cw-glance-air .cw-glance-label {font-size:var(--small);line-height:16px}
-[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-air strong {font-size:var(--medium);color:var(--aqi-ink);line-height:17px}
-[data-calendar-shell][data-theme="dark"] .calendar-wide-weather .cw-glance-air strong {color:#95d9bb}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-air strong {font-size:var(--body);color:var(--aqi-ink);line-height:20px}
+[data-calendar-shell][data-theme="dark"] .calendar-wide-weather .cw-glance-air[data-aqi-risk] {background:color-mix(in srgb,var(--aqi-ink,var(--card-bg)) 28%,var(--card-bg))}
+[data-calendar-shell][data-theme="dark"] .calendar-wide-weather .cw-glance-air[data-aqi-risk] strong {color:var(--aqi-bg,var(--text-main))}
 [data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-air:not([data-aqi-risk="good"],[data-aqi-risk="fair"],[data-aqi-risk="unknown"]) strong {padding:1px 4px;border-radius:4px;background:var(--aqi-bg);color:var(--aqi-ink)}
-[data-calendar-shell][data-theme] .cw-air-particles {font-size:calc(10.5px * var(--reading));color:var(--text-sec);grid-column:1/-1;line-height:14px}
+[data-calendar-shell][data-theme] .cw-air-particles {font-size:calc(11.5px * var(--reading));color:var(--text-sec);grid-column:1/-1;line-height:14px}
 [data-calendar-shell][data-theme] .cw-glance-air .cw-glance-stale {position:static;color:var(--text-sec)}
-[data-calendar-shell][data-theme] .calendar-wide-weather .cw-day-facts {border-top:1px solid var(--line);padding:4px 0 0;gap:6px}
-[data-calendar-shell][data-theme] .cw-day-facts>div {gap:1px}
-[data-calendar-shell][data-theme] .cw-day-facts :is(span,p,.cw-uv-maximum) {font-size:calc(11px * var(--reading));line-height:14px}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-day-facts {border-top:0;padding:2px 0;gap:8px}
+[data-calendar-shell][data-theme] .cw-day-facts>div {gap:4px}
+[data-calendar-shell][data-theme] .cw-day-facts>div+div {border-left:1px solid var(--line);padding-left:7px}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-day-facts :is(span,p,.cw-uv-maximum) {font-size:calc(12px * var(--reading));line-height:17px;text-wrap:balance}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-day-facts strong {font-size:var(--body);line-height:21px}
 [data-calendar-shell][data-theme] .cw-day-facts strong {font-size:var(--medium);line-height:17px}
 [data-calendar-shell][data-theme] .cw-day-facts p {margin:0}
 [data-calendar-shell][data-theme] .cw-day-facts .cw-wind-level {font-size:var(--medium)}
 [data-calendar-shell][data-theme="dark"] .cw-day-facts .cw-wind-level {color:var(--text-main)}
 [data-calendar-shell][data-theme] .cw-day-facts .cw-uv-protection {font-size:var(--medium);font-weight:600;line-height:17px}
-[data-calendar-shell][data-theme] .cw-glance .cw-glance-forecast {flex:0 0 auto;min-height:0;gap:3px;padding-top:5px;border-color:var(--line)}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-forecast {flex:1 0 auto;min-height:0;gap:4px;padding-top:7px;border-color:var(--line)}
 [data-calendar-shell][data-theme] .cw-glance .cw-glance-heading {margin:0;font-weight:500;font-size:var(--small)}
 [data-calendar-shell][data-theme] .cw-glance .cw-glance-hours {gap:0;grid-auto-columns:calc(100% / 6);padding:0;scrollbar-width:none}
-[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour {background:transparent;justify-content:start;align-items:center;gap:1px;font-size:calc(11px * var(--reading));line-height:15px;padding:0}
-[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour .cw-icon {height:22px;width:25px;min-height:0;flex:0 0 22px}
-[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour strong {font-size:calc(15px * var(--reading));line-height:17px}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour {background:transparent;justify-content:space-evenly;align-items:center;gap:2px;font-size:calc(11.5px * var(--reading));line-height:16px;padding:0}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour .cw-icon {height:28px;width:30px;min-height:0;flex:0 0 28px}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour strong {font-size:calc(16px * var(--reading));line-height:19px}
 [data-calendar-shell][data-theme] .cw-glance .cw-glance-hour small {font-size:var(--small);color:var(--hint)}
-[data-calendar-shell][data-theme] .cw-curve {display:block;width:100%;height:17px;min-height:17px;color:var(--hint);overflow:visible}
+[data-calendar-shell][data-theme] .cw-curve {display:block;width:100%;height:14px;min-height:14px;color:var(--hint);overflow:visible}
 .cw-curve line {stroke:currentColor;stroke-width:1.8}
 .cw-curve circle {fill:currentColor}
 [data-calendar-shell][data-theme] .cw-hour-controls[hidden] {display:none}
@@ -150,10 +154,29 @@
 [data-calendar-shell][data-theme] .cw-glance[data-daily-only] {gap:13px}
 [data-calendar-shell][data-theme] .cw-glance[data-daily-only] .cw-day-facts {padding:12px 0;line-height:1.6}
 [data-calendar-shell][data-theme] .cw-glance[data-daily-only] .cw-glance-empty {order:1;margin:0}
-[data-calendar-shell][data-theme] .cw-sun-times {font-size:var(--small);padding:3px 0;border-color:var(--line);line-height:16px}
-[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-bottom {order:2;margin-top:auto;min-height:23px;padding-top:0;border-color:var(--line);color:var(--text-sec);font-size:calc(10.5px * var(--reading))}
+[data-calendar-shell][data-theme] .cw-sun-times {font-size:var(--small);padding:5px 0 0;border-color:var(--line);line-height:18px}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance-bottom {order:2;margin-top:auto;min-height:23px;padding-top:0;border-color:var(--line);color:var(--text-sec);font-size:calc(11.5px * var(--reading))}
 [data-calendar-shell][data-theme] .cw-glance-bottom button {height:22px;background:transparent;color:var(--hint)}
 [data-calendar-shell][data-theme] .cw-settings-overlay {background:var(--card-bg);color:var(--text-main);color-scheme:inherit}
 [data-calendar-shell][data-theme] .cw-settings-overlay .cw-helper {color:var(--text-sec)}
 @media(prefers-reduced-motion:reduce){[data-calendar-shell][data-theme]::before{transition:none}}
 [data-calendar-shell][data-motion="static"]::before {transition:none}
+
+/* Keep the reading column consistent when alerts and missing data coincide. */
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance[data-busy-layout] {gap:4px}
+[data-calendar-shell][data-theme] .cw-glance[data-busy-layout] .cw-air-particles {display:none}
+[data-calendar-shell][data-theme] .cw-glance[data-busy-layout] .cw-glance-hour .cw-icon {flex-basis:22px;height:22px}
+[data-calendar-shell][data-theme] .cw-glance:has(.cw-glance-status) .cw-curve {display:none}
+[data-calendar-shell][data-theme] .cw-glance[data-daily-only] .cw-periods {padding:12px 0}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance[data-daily-only] {gap:16px}
+[data-calendar-shell][data-theme] .calendar-wide-weather .wh-meta {text-shadow:0 1px 3px var(--card-bg),0 0 5px var(--card-bg);line-height:18px}
+[data-calendar-shell][data-theme] .calendar-wide-weather .wh-primary:has([data-long]) {background:color-mix(in srgb,var(--card-bg) 72%,transparent);border-radius:6px}
+
+[data-calendar-shell][data-theme] .cw-glance[data-busy-layout]:has(.cw-glance-status) .cw-sun-times {display:none}
+[data-calendar-shell][data-theme] .cw-glance[data-busy-layout]:has(.cw-glance-status) .cw-day-facts>div {gap:1px}
+[data-calendar-shell][data-theme] .cw-glance[data-busy-layout] .cw-glance-label {white-space:nowrap}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour small {font-size:calc(11.5px * var(--reading))}
+[data-calendar-shell][data-theme] .cw-glance .cw-glance-hour>span {font-size:calc(11px * var(--reading));letter-spacing:-.2px}
+[data-calendar-shell][data-theme] .cw-glance-air .cw-air-particles {line-height:17px;letter-spacing:-.2px}
+[data-calendar-shell][data-theme] .cw-glance .cw-uv-guidance {text-wrap:pretty}
+[data-calendar-shell][data-theme] .calendar-wide-weather .cw-glance:has(.cw-glance-status) .cw-rain-note {font-size:11px}

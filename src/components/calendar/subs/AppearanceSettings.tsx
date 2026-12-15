@@ -55,6 +55,13 @@ function Range({
 
 export default function AppearanceSettings() {
   const view = useCalendarAppearance();
+  const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(()=>{
+    const query=matchMedia('(prefers-reduced-motion: reduce)');
+    const sync=()=>setReduced(query.matches);
+    query.addEventListener('change',sync);
+    return ()=>query.removeEventListener('change',sync);
+  },[]);
   const zoom = sizePercent(view.size);
   const options = <K extends 'motion' | 'palette'>(
     key: K,
@@ -122,6 +129,7 @@ export default function AppearanceSettings() {
         ['standard', '标准'],
         ['rich', '丰富'],
       ])}
+      {reduced && view.motion!=='static' && <small>系统已开启减少动画，天气暂时静止</small>}
       {options('palette', '外观', [
         ['auto', '自动'],
         ['light', '浅色'],

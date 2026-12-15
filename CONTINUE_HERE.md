@@ -1,5 +1,11 @@
 # 桌面日历续开发入口
 
+**V14.30 · 2026-12-15**　[当前分支](https://github.com/a-31415926/desktop-calendar/tree/feature/city-weather-v14-30) · [安装与版本说明](INSTALL-V14.30.md) · [发行版](https://github.com/a-31415926/desktop-calendar/releases/tag/v14.30)
+
+基于 V14.29 调整天气动效和字体排版。保持原有外观设置存储键。检查标准与丰富档的云、雨、雪运动，以及系统减少动画、重新打开和多提示叠加。绘制回归见 tests/city-motion.test.mjs。构建编号、源码提交和安装包摘要见发行版附件。
+
+## 历史版本
+
 **V14.29 · 2026-12-15**　[当前分支](https://github.com/a-31415926/desktop-calendar/tree/feature/city-weather-v14-29) · [安装与换机](INSTALL-V14.29.md) · [发行版与校验值](https://github.com/a-31415926/desktop-calendar/releases/tag/v14.29) · [界面示例](README.md)
 
 本版以 V14.28 为基础，应用内部版本为 1.1.29。交付版本的准确提交号和构建编号见发行版附件 BUILD.txt。后续文档提交不改变安装包。

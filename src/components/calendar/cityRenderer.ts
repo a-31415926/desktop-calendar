@@ -28,11 +28,27 @@ const buildings = Array.from({ length: 3 }, (_, layer) =>
     light: random(),
   })),
 );
-const clouds = Array.from({ length: 32 }, () => ({
-  x: random(),
-  y: random(),
-  r: 26 + random() * 42,
-}));
+// Broad, rounded silhouettes with a sunlit rim. Wrap only outside the canvas.
+function cloudBank(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number,
+  top: Color, base: Color, alpha: number) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  const g = ctx.createLinearGradient(0,-26,0,9);
+  g.addColorStop(0,rgb(top,alpha));
+  g.addColorStop(1,rgb(base,alpha));
+  ctx.fillStyle=g;
+  ctx.beginPath();
+  ctx.moveTo(-39,8);
+  ctx.bezierCurveTo(-60,7,-54,-13,-34,-11);
+  ctx.bezierCurveTo(-31,-23,-19,-22,-13,-19);
+  ctx.bezierCurveTo(-4,-37,23,-28,23,-13);
+  ctx.bezierCurveTo(36,-19,42,-10,43,-5);
+  ctx.bezierCurveTo(56,-4,55,8,42,8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
 
 export function cityRenderer(ctx: CanvasRenderingContext2D) {
   const W = 372,
@@ -85,7 +101,7 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
       if (layer === 1 && s.shanghai > 0.01) {
         ctx.save();
         ctx.globalAlpha *= s.shanghai * (1 - s.fog * 0.55);
-        ctx.translate(193, y);
+        ctx.translate(198, y);
         ctx.fillStyle = rgb(ink, 0.8);
         poly([
           [-4, 0],
@@ -181,7 +197,21 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
     ctx.fillRect(0, 0, W, H);
     if (s.sun > 0.01) {
       const golden = [255, 242, 190];
-      glow(218, 79, 57, 52, golden, s.sun * (1 - night) * 0.68);
+      const pulse = Math.sin(elapsed*1.8);
+      glow(218, 79, 57+7*pulse, 52+7*pulse, golden, s.sun * (1 - night) * (0.72+0.21*pulse));
+      if (night<1) {
+        ctx.save();
+        ctx.translate(218,79);
+        ctx.rotate(elapsed*0.18);
+        ctx.strokeStyle=rgb([255,248,212],s.sun*(1-night)*0.93);
+        ctx.lineWidth=2;
+        ctx.lineCap='round';
+        for(let i=0;i<12;i++){
+          ctx.rotate(Math.PI/6);
+          ctx.beginPath();ctx.moveTo(0,24);ctx.lineTo(0,30+2*pulse);ctx.stroke();
+        }
+        ctx.restore();
+      }
       disk(218, 79, 20, rgb(golden, s.sun * (1 - night) * 0.37));
       disk(218, 79, 15.4, rgb([255, 252, 234], s.sun));
       if (night > 0.01) {
@@ -195,16 +225,25 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
           );
       }
     }
-    // Several banks cross the horizon at different speeds, behind the rain.
-    clouds.forEach(({ x, y, r }, i) => {
-      const near = i % 2;
-      const px = ((x + drift * (near ? 0.009 : 0.004)) % 1) * 520 - 92;
-      const py = 20 + y * 85;
-      const tint = near
-        ? tone(light, ink, wet * 0.53 + s.storm * 0.24)
-        : tone(air, ink, 0.54 + wet * 0.37);
-      glow(px, py, r * 1.5, r * (0.22 + wet * 0.14), tint, s.cloud * (near ? 0.59 : 0.56));
-    });
+    // Alternating cloud sizes keep the skyline visible as the two layers drift.
+    if (s.cloud > 0.06) {
+      const strength = clamp((s.cloud - 0.06) * 1.65);
+      for (let layer=0; layer<2; layer++) {
+        const shade = 0.13 + wet * 0.28 + s.storm * 0.13;
+        const top = tone(light, ink, layer ? shade * 0.4 : shade);
+        const bottom = tone(air, ink, layer ? shade : shade + 0.20);
+        const speed = layer ? 22 : 12;
+        for (let i=0; i<4; i++) {
+          const x = ((i*120 + (layer ? 295 : 212) + drift*speed) % 480) - 80;
+          const y = (layer ? 94 : 56) + (i%2)*11 + 3*Math.sin(elapsed*0.68+i);
+          const size = (layer ? 1.13 : 0.77) + (i%2)*0.16;
+          cloudBank(ctx,x,y,size,top,bottom,strength * (layer ? 0.98 : 0.70));
+        }
+      }
+    }
+    if (s.fog > 0.01) {
+      for (let i=0; i<4; i++) glow(190+52*Math.sin(drift*0.54+i),99+i*22,130,19,light,0.65*s.fog);
+    }
     if (s.storm > 0.01) {
       const phase = stormTime % 9.7;
       const lit =
@@ -232,9 +271,9 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
       const a = clamp((s.rain * density - i) / 5),
         snow = clamp((s.snow * density - i) / 4);
       if (!a && !snow) return;
-      const py = 23 + ((y + fall * v) % 1) * (shore - 22);
+      const py = 46 + ((y + fall * v) % 1) * (shore - 43);
       const slope = 0.085 + s.wind * 0.21 + s.squall * 0.48 + Math.sin(drift * 0.8) * 0.036;
-      const px = 73 + x * 233 - (py - 104) * slope;
+      const px = 133 + x * 154 - (py - 104) * slope;
       const mask = clamp((py - 32) / 30) * clamp((shore + 4 - py) / 25) * clamp((px - 143) / 42);
       if (a) {
         const length = (12 + s.rain * 0.094) * (0.71 + z * 0.78);
@@ -242,7 +281,7 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
           z < 0.32 ? light : dark || night > 0.5 ? [156, 213, 255] : [27, 86, 148],
           a * mask * (0.44 + 0.44 * z),
         );
-        ctx.lineWidth = 0.77 + z * 1.1;
+        ctx.lineWidth = 1.05 + z * 1.2;
         ctx.beginPath();
         ctx.moveTo(px, py);
         ctx.lineTo(px - length * slope, py + length);
@@ -287,12 +326,12 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
     // The text side and month grid are quiet. No scene overlays the UI.
     const veil = ctx.createLinearGradient(0, 0, 265, 0);
     veil.addColorStop(0, rgb(paper, 0.92));
-    veil.addColorStop(0.55, rgb(paper, 0.77));
-    veil.addColorStop(0.77, rgb(paper, 0));
+    veil.addColorStop(0.54, rgb(paper, 0.95));
+    veil.addColorStop(0.74, rgb(paper, 0));
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, 265, H);
     glow(75, 114, 112, 54, paper, 0.38);
-    const blend = ctx.createLinearGradient(230, 0, W, 0);
+    const blend = ctx.createLinearGradient(250, 0, W, 0);
     blend.addColorStop(0, rgb(paper, 0));
     blend.addColorStop(0.48, rgb(paper, 0.85));
     blend.addColorStop(1, rgb(paper, 1));
