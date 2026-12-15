@@ -1,3 +1,11 @@
+# 桌面日历天气 V14.29 · 城市天气
+
+[下载 Windows x64 安装包](https://github.com/a-31415926/desktop-calendar/releases/download/v14.29/DesktopCalendar-V14.29-Setup-x64.exe) · [换机与安装说明](./INSTALL-V14.29.md) · [版本记录与校验值](https://github.com/a-31415926/desktop-calendar/releases/tag/v14.29)
+
+本分支基于松鼠日历，保留节假日、任务栏和天气功能。右上角「…」可单独调整窗口大小、文字、天气动画与深浅外观。各电脑分别保存设置，天气密钥不会随代码或安装包分发。
+
+---
+
 # 松鼠日历
 
 跨平台的桌面日历，支持显示农历、节假日、调休、节气等信息
