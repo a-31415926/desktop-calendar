@@ -107,3 +107,36 @@
 - 发布：版本 `1.1.32`，工作流改为 `.github/workflows/build-weather-clarity-v14-32.yml`；提交 `7a72c39`，Actions 运行 49465480000 全部成功（build + publish）。
 - Release `v14.32`（target `7a72c39`）：`DesktopCalendar-V14.32-Setup-x64.exe` 1,719,185 字节，SHA256 `a79810900878a39e8add1aec7f5a5e2650278659221163c571fd15afee9b568c`，与 `SHA256SUMS.txt` 一致；下载副本在工作区根目录。
 - 下载：https://github.com/a-31415926/desktop-calendar/releases/download/v14.32/DesktopCalendar-V14.32-Setup-x64.exe
+
+## V14.33 液态玻璃与降水细节修正（2026-12-15）
+
+基于 `d7579f4`（V14.32）继续迭代，未动 `main`，未开 PR。
+
+### 一、必修 Bug
+- **P0 地点角色重复**：新增 `src/weather/placeDisplay.ts`（`placeDisplay` / `placeOptionLabel` 纯函数）；`CalendarWeather.tsx` 的 `<option>` 改用 `placeOptionLabel(item)`，只显示地点名，外层 `.cw-role-tag` 仍只渲染一次角色。新增 `tests/v1433.test.mjs` 用 `react-dom/server` 渲染角色徽标 + 下拉选项，断言「公司」只出现一次、`<option value="0">静安</option>`，并静态断言源码不再出现 `item.role ? ...` 的选项拼接。
+- **P1 无和风 Key 仍显示实况降水**：`rainSummary()` 的 `configured` 单布尔位拆为 `observedAvailable`（`!!data?.forecast?.current`）与 `nowcastAvailable`（`provider === 'qweather' && !!data?.qweatherConfigured && rainIsFresh(data, clock)`）。实况为雨/雪时只要 `observedAvailable` 就输出「本地实况 · 当前小雨」，仅当 `nowcastAvailable` 且 `rain.nowcast` 存在时才追加「短时预报：预计持续至约 HH:MM」；`tests/rain-summary.test.mjs` 更新全部调用并新增 Open-Meteo 无 Key 场景测试。新增 `severeRain(rain)`（`scene === 'storm'` 或 `weatherIntensity(code) === 'heavy'`），`tests/rain-summary.test.mjs` 增补 305/306/104 为 false、307/302 为 true 的断言。
+- **P2 双提示与文案**：`CalendarMonthGrid.tsx` 删除按钮原生 `title`，把「日期 · 天气 最高/最低°」合并为单字符串 `tip` 同时用于 Ant Tooltip 的 `title` 与按钮 `aria-label`；周末格加 `data-weekend="true"`。`CalendarWeather.tsx` 数据状态行去掉「数据状态 · 」前缀（`role="status"`）。
+
+### 二、视觉修复（`cityRenderer.ts` + `calendarV1433.css`）
+- 白天雨丝 `streak = 0.28 + 0.17 * z`（透明档 0.28–0.45）；夜雨仍 0.62–0.92。
+- 左栏下半区渐隐：`RAIN_FADE_START = 260`、`RAIN_FADE_END = 304`，`px <= 300` 时 `lowMask = clamp((304 - py) / 44)` 乘入雨丝蒙版。
+- 剪影整体 `ctx.translate(0, SILHOUETTE_LIFT = -16)`；天空渐变结束色复用 `stop044/stop072/stop100` 追加 `mist` 地平线柔雾（y 272 → 底部，alpha 0→1 渐变覆盖）。
+- 顶部云层 `cloudBank` 改为 5 个径向渐变 `cloudPuff`（`createRadialGradient(..., 0.05, ..., 1)`），不再使用贝塞尔硬轮廓；`tests/city-motion.test.mjs` 改以 `createRadialGradient` 的 `r0 === 0.05` 识别云层。
+- `calendarV1433.css`（在 `calendarV1431.css` 之后 import，全部规则挂在 `[data-calendar-shell][data-calendar-layout="wide"][data-v1433]`）：
+  - 右侧日历主面板：`backdrop-filter: blur(18px) saturate(175%) brightness(1.04)`、顶/左白色内高光、`-14px 0 30px -22px` 投影、`1px` 白边、双线性渐变底 + 极淡 138° 反光。
+  - 顶部「…」「收起」、`.cw-role-tag`、月历切换按钮、`.calendar-back-today` 升级为半透明液体玻璃胶囊（`border-radius: 999px`、1px 亮白高光边）；`.cw-rain-block` 玻璃胶囊（`border-radius: 11px`、`::after` 悬停反光）。
+  - 普通实况小雨冷雨蓝 `#3b78ad` 左竖条 + 极淡蓝灰底；琥珀只留给 `near-amber`、`severeRain`、官方预警（`data-rain-wet="true"`）。
+  - 周末 `--weekend: #b45852`（深色 `#e7a9a2`）经 `[data-weekend="true"]` 应用到日期数字。
+  - 「今天」玻璃弧光（径向 + 线性高光叠在 `--accent` 上）；`.wh-temperature` 42px 基准（随 `--reading` 缩放），`.wh-primary strong` 18px。
+  - 小时区收紧间距，`small.cw-prob-zero` 降为 opacity 0.22 / 细体；`prefers-reduced-transparency: reduce` 时关闭 `backdrop-filter` 改不透明底；深色主题对应配色。
+
+### 三、验收（前端）
+- `node --experimental-strip-types --test tests/*.test.mjs`：**103 / 103 通过**（含新增 `tests/v1433.test.mjs`）。
+- `npx tsc --noEmit`：通过。
+- `npm run build`：通过（`index-B546ETYW.css 105.79 kB`、`index-D97TKNMH.js 1,357.99 kB`）。
+- 预览：用更新后的 `cityRenderer.ts` 等重新编译 `preview-v3/js`，无头 Edge 截取 harness 小雨 / 晴夜 / 雨夜场景（`preview-v3/shots/v1433-*.png`），确认雨丝显著变淡、左栏底部无雨丝穿越、剪影整体上移、底部柔雾生效。
+- 限制：`preview-v3/harness.html` 是简化模拟 UI（非真实 React 组件 + CSS），因此液态玻璃与 75%–110% 缩放 / 110% 阅读字号的真实排版未在本机做组件级截图；相关规则均由 `tests/v1433.test.mjs` 静态断言覆盖，最终以 Windows 安装包实机为准。
+
+### 四、发布
+- 口径更正：当前真正可用的降水信息只有「本地实况」与「本地短时预报（和风）」两路；`nearbyRain` / 周边雷达为接口与 UI 预留，Rust 侧数据源未接入，不会实际产生提示（已写入 `INSTALL-V14.33.md`）。
+- `src-tauri/tauri.conf.json` 版本 `1.1.32 → 1.1.33`；新增 `INSTALL-V14.33.md` 与 `.github/workflows/build-weather-clarity-v14-33.yml`。

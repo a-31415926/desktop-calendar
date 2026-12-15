@@ -1,7 +1,5 @@
 name: Build desktop calendar V14.32 gentler rain motion
 on:
-  push:
-    branches: [feature/weather-clarity-v14-31]
   workflow_dispatch:
 concurrency:
   group: weather-clarity-v14-32-${{ github.ref }}

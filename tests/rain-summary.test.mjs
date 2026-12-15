@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { currentRain } from '../src/weather/currentRain.ts';
-import { rainSummary } from '../src/weather/rainSummary.ts';
+import { rainSummary, severeRain } from '../src/weather/rainSummary.ts';
 import { skyFor } from '../src/weather/sky.ts';
 import { selectedForecast } from '../src/weather/selectedForecast.ts';
 
@@ -43,13 +43,13 @@ const rainyMinutely = {
 
 test('rain summary follows observed > short-term forecast > nearby > dry and never merges them', () => {
   // 1. Observed rain wins; the short-term forecast only adds timing.
-  const observed = rainSummary(currentRain(payload({ code: 305, minutely: rainyMinutely }), now), { isToday: true, configured: true, dryTitle: '预计无降水' });
+  const observed = rainSummary(currentRain(payload({ code: 305, minutely: rainyMinutely }), now), { isToday: true, observedAvailable: true, nowcastAvailable: true, dryTitle: '预计无降水' });
   assert.equal(observed.tone, 'observed');
   assert.equal(observed.title, '本地实况 · 当前小雨');
   assert.match(observed.note, /短时预报：预计持续至约 11:20/);
 
   // 2. Overcast at the moment, rain in the short-term forecast: the condition stays 阴.
-  const nowcast = rainSummary(currentRain(payload({ code: 104, minutely: rainyMinutely }), now), { isToday: true, configured: true });
+  const nowcast = rainSummary(currentRain(payload({ code: 104, minutely: rainyMinutely }), now), { isToday: true, observedAvailable: true, nowcastAvailable: true });
   assert.equal(nowcast.tone, 'forecast');
   assert.match(nowcast.title, /^本地预报 · 预计未来 1 小时有雨/);
   assert.match(nowcast.note, /实况为阴 · 10:40–11:20/);
@@ -59,29 +59,50 @@ test('rain summary follows observed > short-term forecast > nearby > dry and nev
   assert.equal(nowcastState.active, false);
 
   // 3. Nearby band without a reliable ETA: neutral wording, no claimed local rain.
-  const near = rainSummary(currentRain(payload({ nearbyRain: { active: true } }), now), { isToday: true, configured: true });
+  const near = rainSummary(currentRain(payload({ nearbyRain: { active: true } }), now), { isToday: true, observedAvailable: true, nowcastAvailable: true });
   assert.equal(near.tone, 'near');
   assert.equal(near.title, '附近雷达有雨带');
   assert.equal(near.note, '当前位置暂未监测到降雨；是否移来及到达时间仍需观察');
 
   // 4. Reliable ETA upgrades to amber and shows the time; an uncertain ETA does not.
-  const eta = rainSummary(currentRain(payload({ nearbyRain: { active: true, eta: now + 40 * 60000, etaCertain: true } }), now), { isToday: true, configured: true });
+  const eta = rainSummary(currentRain(payload({ nearbyRain: { active: true, eta: now + 40 * 60000, etaCertain: true } }), now), { isToday: true, observedAvailable: true, nowcastAvailable: true });
   assert.equal(eta.tone, 'near-amber');
   assert.match(eta.note, /^预计 11:20 前后影响本地；当前实况仍为阴/);
-  const uncertain = rainSummary(currentRain(payload({ nearbyRain: { active: true, eta: now + 40 * 60000, etaCertain: false } }), now), { isToday: true, configured: true });
+  const uncertain = rainSummary(currentRain(payload({ nearbyRain: { active: true, eta: now + 40 * 60000, etaCertain: false } }), now), { isToday: true, observedAvailable: true, nowcastAvailable: true });
   assert.equal(uncertain.tone, 'near');
   assert.doesNotMatch(uncertain.note, /11:20/);
 
   // 5. Dry: falls through to the panel's own conclusion.
-  const dry = rainSummary(currentRain(payload({ code: 100 }), now), { isToday: true, configured: true, dryTitle: '预计无降水', dryNote: '未来 2 小时' });
+  const dry = rainSummary(currentRain(payload({ code: 100 }), now), { isToday: true, observedAvailable: true, nowcastAvailable: true, dryTitle: '预计无降水', dryNote: '未来 2 小时' });
   assert.deepEqual(dry, { tone: 'dry', title: '预计无降水', note: '未来 2 小时' });
 });
 
-test('rain summary stays silent for unconfigured providers, future dates and missing data', () => {
-  const rain = currentRain(payload({ code: 305 }), now);
-  assert.equal(rainSummary(rain, { isToday: true, configured: false }), null);
-  assert.equal(rainSummary(rain, { isToday: false, configured: true }), null);
-  assert.equal(rainSummary(null, { isToday: true, configured: true }), null);
+test('Open-Meteo without a QWeather key still shows observed rain and hides short-term forecast text', () => {
+  const rain = currentRain(payload({ code: 305, minutely: rainyMinutely }), now);
+  // Observed rain is provider-independent: it stays visible without QWeather credentials.
+  const openMeteo = rainSummary(rain, { isToday: true, observedAvailable: true, nowcastAvailable: false });
+  assert.equal(openMeteo.tone, 'observed');
+  assert.equal(openMeteo.title, '本地实况 · 当前小雨');
+  assert.equal(openMeteo.note, '');
+
+  // Short-term forecast wording only appears when QWeather minutely is available.
+  const overcast = currentRain(payload({ code: 104, minutely: rainyMinutely }), now);
+  assert.equal(rainSummary(overcast, { isToday: true, observedAvailable: true, nowcastAvailable: false }), null);
+  assert.equal(rainSummary(overcast, { isToday: true, observedAvailable: true, nowcastAvailable: true }).tone, 'forecast');
+
+  // No local observation → nothing to claim. Future dates and missing data stay silent.
+  assert.equal(rainSummary(rain, { isToday: true, observedAvailable: false, nowcastAvailable: false }), null);
+  assert.equal(rainSummary(rain, { isToday: false, observedAvailable: true, nowcastAvailable: true }), null);
+  assert.equal(rainSummary(null, { isToday: true, observedAvailable: true, nowcastAvailable: true }), null);
+});
+
+test('only heavy or stormy observed rain requests amber emphasis; light rain stays blue', () => {
+  assert.equal(severeRain(currentRain(payload({ code: 305 }), now)), false);
+  assert.equal(severeRain(currentRain(payload({ code: 306 }), now)), false);
+  assert.equal(severeRain(currentRain(payload({ code: 307 }), now)), true);
+  assert.equal(severeRain(currentRain(payload({ code: 302 }), now)), true);
+  assert.equal(severeRain(currentRain(payload({ code: 104 }), now)), false);
+  assert.equal(severeRain(null), false);
 });
 
 test('rain and snow animation only ever comes from the local observation', () => {

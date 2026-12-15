@@ -20,6 +20,7 @@ import CalendarMonthNav from './subs/CalendarMonthNav.tsx';
 
 import './subs/calendarWeatherHero.css';
 import './subs/calendarV1431.css';
+import './subs/calendarV1433.css';
 
 /** 主日历浮窗 / 桌面日历壳子的可配置项 */
 export interface CalendarViewProps {
@@ -89,7 +90,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   return (
     <CalendarViewProvider value={model}>
       <CalendarWeatherContext.Provider value={weatherState}>
-      <div {...model.rootProps} style={shellStyle} data-calendar-shell data-v1431 data-calendar-size={size} data-calendar-layout="wide"
+      <div {...model.rootProps} style={shellStyle} data-calendar-shell data-v1431 data-v1433 data-calendar-size={size} data-calendar-layout="wide"
         data-weather-scene={weatherScene} data-theme={theme} data-motion={motion} data-sky-night={!!sky.night}>
         <CitySky sky={sky} active={active} dark={theme==='dark'} motion={motion} zoom={zoom}/>
         <header className="calendar-wide-header"><CalendarHeader /></header>

@@ -38,6 +38,10 @@ function CalendarMonthGrid(): ReactElement {
       ))}
       {visibleCells.map((cell) => {
         const dayWeather=weather && calendarDayWeather(weather.data,cell.dateKey,weather.clock,weather.rainNow);
+        /** 日期信息与天气合并为一个提示，同时用于 Ant Tooltip 与按钮无障碍标签，不再叠加原生 title。 */
+        const tip=dayWeather?`${cell.tooltipTitle??cell.date.format("M月D日")} · ${dayWeather.label} ${number(dayWeather.high)} / ${number(dayWeather.low)}°`:(cell.tooltipTitle??cell.date.format("M月D日"));
+        /** 周末（周六/周日）只用于日期数字的克制暖红色差。 */
+        const weekend=cell.date.day()===0||cell.date.day()===6;
         /** 「休」「班」角标对应不同背景色 class */
         const badgeClass =
           cell.badgeVariant === 'rest'
@@ -47,7 +51,7 @@ function CalendarMonthGrid(): ReactElement {
               : '';
 
         return (
-          <Tooltip key={cell.dateKey} title={cell.tooltipTitle} mouseEnterDelay={0.5}>
+          <Tooltip key={cell.dateKey} title={tip} mouseEnterDelay={0.5}>
             <button
               type="button" data-day-cell
               data-other-month={cell.isOtherMonth||undefined} data-term={cell.hasJieQi||undefined}
@@ -56,7 +60,8 @@ function CalendarMonthGrid(): ReactElement {
               aria-pressed={cell.isSelected}
               data-selected={cell.isSelected?'true':undefined}
               data-date={cell.dateKey}
-              title={dayWeather?`${cell.tooltipTitle??cell.date.format("M月D日")} · ${dayWeather.label} ${number(dayWeather.high)} / ${number(dayWeather.low)}°`:cell.tooltipTitle}
+              data-weekend={weekend?'true':undefined}
+              aria-label={tip}
               className={classNames(styles.cell, {
                 [styles.taggedCell]: Boolean(cell.badgeText),
                 [styles.otherMonth]: cell.isOtherMonth,

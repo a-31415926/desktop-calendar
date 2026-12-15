@@ -22,6 +22,11 @@ const COLUMN_WIDTH = 252;
 const FADE_FROM = 228;
 const FADE_TO = 258;
 const BASE = 338;
+/** V14.33：建筑整体略微上移，让「未来六小时」落在柔和的地平线雾带之上。 */
+const SILHOUETTE_LIFT = -16;
+/** V14.33：左栏雨雪在小时区上方纵向渐隐，避免划过折线、降水概率与日出日落。 */
+const RAIN_FADE_START = 260;
+const RAIN_FADE_END = 304;
 const colFade = (cx: number) => (cx <= FADE_FROM ? 1 : clamp((FADE_TO - cx) / (FADE_TO - FADE_FROM)));
 
 // Positions and phases are shared across all dates. Changing the forecast
@@ -62,7 +67,33 @@ const townTrees = Array.from({ length: 8 }, (_, i) => ({
   r: 7 + random() * 5,
 }));
 
-// Broad, rounded silhouettes with a sunlit rim. Wrap only outside the canvas.
+// V14.33: soft feathered cloud puffs (radial gradients, no hard outline) so the sky
+// sits behind the glass instead of looking like flat cut-outs. Wrap only outside the canvas.
+function cloudPuff(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  top: Color,
+  base: Color,
+  alpha: number,
+) {
+  if (alpha < 0.004) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(rx, ry);
+  const g = ctx.createRadialGradient(0, -0.28, 0.05, 0, 0, 1);
+  g.addColorStop(0, rgb(top, alpha));
+  g.addColorStop(0.52, rgb(tone(top, base, 0.58), alpha * 0.56));
+  g.addColorStop(1, rgb(base, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function cloudBank(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -72,23 +103,17 @@ function cloudBank(
   base: Color,
   alpha: number,
 ) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  const g = ctx.createLinearGradient(0, -30, 0, 10);
-  g.addColorStop(0, rgb(top, alpha));
-  g.addColorStop(1, rgb(base, alpha));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(-39, 8);
-  ctx.bezierCurveTo(-60, 7, -54, -13, -34, -11);
-  ctx.bezierCurveTo(-31, -23, -19, -22, -13, -19);
-  ctx.bezierCurveTo(-4, -37, 23, -28, 23, -13);
-  ctx.bezierCurveTo(36, -19, 42, -10, 43, -5);
-  ctx.bezierCurveTo(56, -4, 55, 8, 42, 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  if (alpha < 0.004) return;
+  const puffs = [
+    [-44, 3, 42, 19, 0.62],
+    [-16, -7, 38, 24, 0.86],
+    [16, -11, 41, 26, 0.96],
+    [46, 1, 44, 20, 0.64],
+    [2, 5, 68, 18, 0.5],
+  ];
+  for (const [dx, dy, rx, ry, k] of puffs) {
+    cloudPuff(ctx, x + dx * scale, y + dy * scale, rx * scale, ry * scale, top, base, alpha * k);
+  }
 }
 
 export function cityRenderer(ctx: CanvasRenderingContext2D) {
@@ -362,13 +387,16 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
 
     ctx.save();
     ctx.globalAlpha = clamp(s.city);
+    const stop044 = tone(tone(dayMid, dayLow, 0.75), nightLow, night);
+    const stop072 = tone(dayLow, nightBase, night);
+    const stop100 = tone(dayBase, nightBase, night);
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, rgb(tone(dayTop, nightTop, night)));
     sky.addColorStop(0.2, rgb(tone(tone(dayTop, dayMid, 0.5), nightUpper, night)));
     sky.addColorStop(0.34, rgb(tone(dayMid, nightMid, night)));
-    sky.addColorStop(0.44, rgb(tone(tone(dayMid, dayLow, 0.75), nightLow, night)));
-    sky.addColorStop(0.72, rgb(tone(dayLow, nightBase, night)));
-    sky.addColorStop(1, rgb(tone(dayBase, nightBase, night)));
+    sky.addColorStop(0.44, rgb(stop044));
+    sky.addColorStop(0.72, rgb(stop072));
+    sky.addColorStop(1, rgb(stop100));
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
@@ -458,14 +486,27 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
       ctx.restore();
     }
 
-    /* 城市剪影：上海 / 商丘 / 其他城市 */
+    /* 城市剪影：上海 / 商丘 / 其他城市；整体略微上移，底部交给柔雾收尾 */
     const ink: Color = dark ? [140, 170, 202] : tone([50, 78, 102], [34, 50, 74], night);
     const showSh = clamp(s.shanghai);
     const showSq = clamp(s.shangqiu);
     const showTown = clamp(1 - showSh - showSq);
+    ctx.save();
+    ctx.translate(0, SILHOUETTE_LIFT);
     if (showSh > 0.01) skylineShanghai(showSh, ink, night, fog);
     if (showSq > 0.01) skylineShangqiu(showSq, ink, night, fog);
     if (showTown > 0.01) skylineTown(showTown, ink, night, fog);
+    ctx.restore();
+    /* 地平线柔雾：用与天空一致的底色在 272→330 渐显，让建筑底座在「未来六小时」上方柔和收尾 */
+    const mist = ctx.createLinearGradient(0, 272, 0, H);
+    mist.addColorStop(0, rgb(stop044, 0));
+    mist.addColorStop(0.055, rgb(tone(stop044, stop072, 0.17), 0.5));
+    mist.addColorStop(0.117, rgb(tone(stop044, stop072, 0.3), 0.92));
+    mist.addColorStop(0.18, rgb(tone(stop044, stop072, 0.41), 1));
+    mist.addColorStop(0.485, rgb(stop072, 1));
+    mist.addColorStop(1, rgb(stop100, 1));
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, 272, W, H - 272);
 
     /* 雾：覆盖全窗的柔雾带，夜间为冷灰蓝 */
     if (fog > 0.01) {
@@ -498,10 +539,14 @@ export function cityRenderer(ctx: CanvasRenderingContext2D) {
       const slope = 0.085 + s.wind * 0.21 + s.squall * 0.48 + Math.sin(drift * 0.8) * 0.036;
       const px = 16 + x * (W - 32) - (py - H * 0.45) * slope;
       const side = px <= 300 ? 1 : Math.max(0.32, clamp(1 - (px - 300) / 760));
-      const mask = clamp(py / 24) * side;
+      // 左栏下半区纵向渐隐：雨雪在「未来六小时」上方自然停住
+      const lowMask = px <= 300 ? clamp((RAIN_FADE_END - py) / (RAIN_FADE_END - RAIN_FADE_START)) : 1;
+      const mask = clamp(py / 24) * side * lowMask;
       if (a) {
         const length = (15 + s.rain * 0.1) * (0.7 + z * 0.8);
-        ctx.strokeStyle = rgb(z < 0.28 ? rainLight : rainBase, a * mask * (0.62 + 0.34 * z));
+        // 白天雨丝更轻透（0.28–0.45），夜里保留冷银亮度
+        const streak = night > 0.5 ? 0.62 + 0.34 * z : 0.28 + 0.17 * z;
+        ctx.strokeStyle = rgb(z < 0.28 ? rainLight : rainBase, a * mask * streak);
         ctx.lineWidth = 1.1 + z * 1.25;
         ctx.beginPath();
         ctx.moveTo(px, py);

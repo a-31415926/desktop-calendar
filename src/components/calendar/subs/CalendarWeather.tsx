@@ -5,6 +5,7 @@ import type { Dayjs } from 'dayjs';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ageLabel, number, timeLabel, weatherCode, dateKey, timestamp, probabilityLabel,
+  rainIsFresh,
   type Settings, type SettingsResponse, type WeatherData,
 } from '../../../weather/model.ts';
 import { localAir, extraIsFresh, chineseAirBand } from '../../../weather/extras.ts';
@@ -15,7 +16,8 @@ import {dayWeatherFacts,uvIndexLabel} from '../../../weather/dayWeatherFacts.ts'
 import {temperaturePoints} from '../../../weather/sky.ts';
 import {windFacts} from '../../../weather/windFacts.ts';
 import {weatherFailure} from '../../../weather/weatherErrors.ts';
-import {rainSummary} from '../../../weather/rainSummary.ts';
+import {rainSummary, severeRain} from '../../../weather/rainSummary.ts';
+import {placeDisplay, placeOptionLabel} from '../../../weather/placeDisplay.ts';
 import CalendarWeatherHero from './CalendarWeatherHero.tsx';
 import './calendarWeather.css';
 
@@ -247,28 +249,37 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
   const failureInfo = needsSetup && !data?.forecast
     ? {kind:'needs-setup', title:'尚未连接和风天气', hint:'请在天气设置中填写和风 API Host 与 Key，保存后会自动刷新。'}
     : failure.info ?? {kind:'unknown', title:'天气获取失败', hint:'请重试，或到天气设置检查服务配置。'};
-  // 有缓存失败时由顶部失败条统一说明，避免和「数据状态」重复报同一件事。
+  // 有缓存失败时由顶部失败条统一说明，避免和下方状态行重复报同一件事。
   const dataIssues = failure.mode==='cached' ? rawIssues.filter(item=>!/^天气(获取失败|数据已过期|数据暂缺)/.test(item)) : rawIssues;
   const place = config?.settings.locations[config.settings.selected] ?? data?.location;
-  const placeRole = place?.role?.trim() ?? '';
+  const placeRole = placeDisplay(place).role;
   const air = localAir(data?.extras?.air);
   const airFresh = extraIsFresh(data?.extras?.air, clock, 60 * 60000);
   const band = chineseAirBand(air);
   const showAir = selected.isToday && !!data?.qweatherConfigured && provider === 'qweather';
-  /** 唯一关键降水结论：本地实况 / 本地短时预报 / 周边雷达三路信号互不覆盖。 */
+  /**
+   * 唯一关键降水结论：本地实况 / 本地短时预报 / 周边雷达三路信号互不覆盖。
+   * 实况任何服务商都能给出（Open-Meteo 无和风 Key 时也展示小雨实况）；
+   * 短时预报文字只在和风已配置且分钟级数据新鲜时出现。
+   */
+  const observedAvailable = !!data?.forecast?.current;
+  const nowcastAvailable = provider === 'qweather' && !!data?.qweatherConfigured && rainIsFresh(data, clock);
   const rainBlock = rainSummary(rainNow, {
     isToday: selected.isToday,
-    configured: !!data?.qweatherConfigured,
+    observedAvailable,
+    nowcastAvailable,
     dryTitle: details.rain,
     dryNote: details.rainNote,
   });
+  /** 琥珀强调只留给强降水（雷暴/大雨以上）或官方预警；普通实况小雨走冷雨蓝。 */
+  const rainAmber = rainBlock?.tone === 'observed' && (severeRain(rainNow) || attention?.kind === 'official');
 
   return (
     <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel aria-label="常驻地点与出行天气">
       <CalendarWeatherHero selected={selected} loading={busy&&!data} selectedDate={selectedDate} data={data} error={issue || ''} stale={stale} failureTitle={failure.mode==='empty'?failureInfo.title:undefined} actions={
         <div className="cw-actions">
           <label className="cw-place-picker"><PlacePin/>{placeRole && <span className="cw-role-tag">{placeRole}</span>}<select aria-label="天气地点" value={config?.settings.selected??0} disabled={!config||saving} onChange={event=>{if(config){void save({...config.settings,selected:Number(event.target.value)});}}}>
-            {config?config.settings.locations.map((item,index)=><option key={index} value={index}>{item.role?`${item.role} · ${item.name}`:item.name}</option>):<option>{place?.name ?? '地点'}</option>}
+            {config?config.settings.locations.map((item,index)=><option key={index} value={index}>{placeOptionLabel(item)}</option>):<option>{placeOptionLabel(place)}</option>}
           </select><svg className="cw-place-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></label>
         </div>
       }/>
@@ -304,9 +315,9 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
               </div>
             )}
             {!selected.isPast && dataIssues.length>0 && (selected.available||hours.length>0) && (
-              <div className="cw-glance-status" role="status">数据状态 · {dataIssues.join(' · ')}</div>
+              <div className="cw-glance-status" role="status">{dataIssues.join(' · ')}</div>
             )}
-            {selected.isToday&&data?.qweatherConfigured&&rainBlock&&<div className="cw-rain-block" data-rain-tone={rainBlock.tone} data-rain-wet={details.wetRain}><p className="cw-rain-summary">{rainBlock.title}</p>{rainBlock.note&&<p className="cw-rain-note">{rainBlock.note}</p>}</div>}
+            {selected.isToday&&rainBlock&&<div className="cw-rain-block" data-rain-tone={rainBlock.tone} data-rain-wet={rainAmber||undefined}><p className="cw-rain-summary">{rainBlock.title}</p>{rainBlock.note&&<p className="cw-rain-note">{rainBlock.note}</p>}</div>}
             {(showAir || facts || wind.level!=null) && (
               <div className="cw-metrics" aria-label="空气质量、风况与紫外线">
                 {showAir && (
@@ -343,7 +354,7 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
                         <circle cx="20" cy={curve[i].y} r="2.6"/>
                       </>}
                     </svg>}
-                    {h.probability!=null && <small title="降水概率" aria-label={"降水概率 "+probabilityLabel(h.probability)}>{probabilityLabel(h.probability)}</small>}
+                    {h.probability!=null && <small className={h.probability > 0 ? undefined : 'cw-prob-zero'} title="降水概率" aria-label={"降水概率 "+probabilityLabel(h.probability)}>{probabilityLabel(h.probability)}</small>}
                   </div>
                 ))}
               </div>

@@ -14,7 +14,7 @@ function frames(code,mode){
   let paths=[];
   const noop=()=>{};
   const gradient=()=>({addColorStop:noop});
-  const ctx=new Proxy({createRadialGradient:gradient,createLinearGradient:gradient,
+  const ctx=new Proxy({createRadialGradient:(x0,y0,r0)=>{ if(r0===0.05) paths.push(['cloud']); return gradient(); },createLinearGradient:gradient,
     translate:(x,y)=>paths.push(['translate',x,y]),
     lineTo:(x,y)=>paths.push(['line',x,y]),
     arc:(x,y)=>paths.push(['arc',x,y]),
@@ -28,7 +28,7 @@ function frames(code,mode){
   draw(sky,0.05,false,mode);
   return [initial,paths];
 }
-test('overcast has moving cloud outlines even with no rain',()=>{
+test('overcast drifts soft cloud puffs even with no rain',()=>{
   const [a,b]=frames(104,'standard');
   assert.ok(a.some(p=>p[0]==='cloud'));
   assert.notDeepEqual(a,b);
