@@ -1,5 +1,6 @@
 import type { WeatherExtras } from './extras.ts';
-export interface Place { name: string; description: string; latitude: number; longitude: number }
+/** 用户自定义的地点角色标签（如 宿舍 / 公司 / 老家）；未填写时为空字符串，界面不显示。 */
+export interface Place { name: string; description: string; latitude: number; longitude: number; role?: string }
 export interface Settings { locations: Place[]; selected: number; host: string; pinned: boolean; provider: 'qweather' | 'open-meteo' }
 export interface SettingsResponse { settings: Settings; hasKey: boolean }
 export interface Forecast {
@@ -11,7 +12,9 @@ export interface Forecast {
   daily: { probability_day?: (number|null)[]; probability_night?: (number|null)[]; wind_speed_10m_max?: (number | null)[]; uv_index_max?: (number | null)[]; time: string[]; weather_code: number[]; temperature_2m_max: (number | null)[]; temperature_2m_min: (number | null)[]; precipitation_probability_max: (number | null)[]; sunrise: string[]; sunset: string[] };
 }
 export interface Rain { updateTime: string; summary: string; minutely: { fxTime: string; precip: string; type: string }[] }
-export interface WeatherData { extras?: WeatherExtras; provider?: 'qweather' | 'open-meteo'; location: Place; forecast: Forecast | null; forecastFetchedAt: number; minutely: Rain | null; minutelyFetchedAt: number; forecastError: string | null; rainError: string | null; saveError: string | null; qweatherConfigured: boolean }
+/** 可选：周边雷达雨带信号。缺失表示服务未提供，不等于「周边无雨」。 */
+export interface NearbyRain { active: boolean; eta?: number | null; etaCertain?: boolean; probability?: number | null }
+export interface WeatherData { extras?: WeatherExtras; provider?: 'qweather' | 'open-meteo'; location: Place; forecast: Forecast | null; forecastFetchedAt: number; minutely: Rain | null; minutelyFetchedAt: number; nearbyRain?: NearbyRain | null; forecastError: string | null; rainError: string | null; saveError: string | null; qweatherConfigured: boolean }
 
 // Adapted from LuckyIsland's MIT-licensed map_wmo_code. Full notice: THIRD_PARTY_WEATHER.md.
 export function weatherCode(code: number): [string, string] {

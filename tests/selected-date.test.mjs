@@ -17,7 +17,7 @@ test('stale forecast can stay labeled as cached but cannot drive a live weather 
  const view=selectedForecast({...data,forecastError:'offline'},'2026-10-21',now);assert.equal(view.scene,'neutral');assert.equal(view.high,24);
 });
 
-test('a nearby shower changes both the date cell and scene, then expires without changing the hourly forecast', async () => {
+test('a local short-term forecast is exposed as timing only and never rewrites today cell or scene', async () => {
   const { calendarDayWeather } = await import('../src/weather/calendarWeather.ts');
   const d = structuredClone(data);
   d.forecast.current.weather_code = 104;
@@ -26,11 +26,14 @@ test('a nearby shower changes both the date cell and scene, then expires without
     {fxTime: new Date(now - 120000).toISOString(), precip: '0.2', type: 'rain'},
   ]};
   const today = '2026-10-20';
-  assert.equal(calendarDayWeather(d, today, now).label, '附近可能有雨');
-  assert.equal(selectedForecast(d, today, now).scene, 'rain');
+  assert.equal(calendarDayWeather(d, today, now).label, '阴');
+  assert.equal(calendarDayWeather(d, today, now).code, 104);
+  assert.equal(selectedForecast(d, today, now).scene, 'cloud');
+  assert.equal(selectedForecast(d, today, now).rainNow.nowcast.active, true);
   assert.equal(selectedForecast(d, today, now).hours[0].probability, 0);
   assert.equal(selectedForecast(d, '2026-10-21', now).scene, 'sun');
   assert.equal(selectedForecast(d, today, now + 180000).scene, 'cloud');
+  assert.equal(selectedForecast(d, today, now + 180000).rainNow.nowcast, null);
   assert.equal(calendarDayWeather(d, today, now + 180000).label, '阴');
 });
 

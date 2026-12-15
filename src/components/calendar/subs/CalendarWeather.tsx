@@ -227,6 +227,19 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
     timestamps.daily && '每日 '+timeLabel(timestamps.daily),
   ].filter(Boolean).join(' · ') : '';
   const issue = error || data?.forecastError || data?.saveError;
+  /** 唯一关键降水结论：本地实况 / 本地短时预报 / 周边雷达三路信号互不覆盖。 */
+  const rainBlock = selected.isToday && data?.qweatherConfigured ? (() => {
+    if (rainNow?.active) {
+      return {tone:'observed', title:`本地实况 · 当前${rainNow.label}`, note: rainNow.nowcast ? `短时预报：预计持续至约 ${timeLabel(rainNow.nowcast.until / 1000)}` : ''};
+    }
+    if (rainNow?.nowcast) {
+      return {tone:'forecast', title:`本地预报 · ${rainNow.nowcast.text}`, note:`实况为${rainNow.observed.label} · ${timeLabel(rainNow.nowcast.from / 1000)}–${timeLabel(rainNow.nowcast.until / 1000)}`};
+    }
+    if (rainNow?.nearby) {
+      return {tone: rainNow.nearby.etaCertain ? 'near-amber' : 'near', title:'附近雷达有雨带', note:'当前位置暂未监测到降雨；是否移来及到达时间仍需观察'};
+    }
+    return {tone:'dry', title: details.rain, note: details.rainNote};
+  })() : null;
 
   return (
     <section className="calendar-weather cw-unified" ref={root} data-weather-card data-weather-panel aria-label="公司、宿舍和老家天气">
@@ -251,7 +264,7 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
         {!selected.isPast && dataIssues.length>0 && (selected.available||hours.length>0) && (
           <div className="cw-glance-status" role="status">数据状态 · {dataIssues.join(' · ')}</div>
         )}
-        {selected.isToday&&data?.qweatherConfigured&&<div className="cw-rain-block" data-rain-wet={details.wetRain}><p className="cw-rain-summary">{rainNow?.active?'出门带伞，留意路面湿滑':details.rain}</p>{(rainNow?.conflict||details.rainNote)&&<p className="cw-rain-note">{rainNow?.conflict?'实况为'+weatherCode(data!.forecast!.current!.weather_code)[0]+' · 附近短时预报有雨':details.rainNote.replace('与小时预报有差异，建议备伞','与小时预报有差异')}</p>}</div>}
+        {selected.isToday&&data?.qweatherConfigured&&rainBlock&&<div className="cw-rain-block" data-rain-tone={rainBlock.tone} data-rain-wet={details.wetRain}><p className="cw-rain-summary">{rainBlock.title}</p>{rainBlock.note&&<p className="cw-rain-note">{rainBlock.note}</p>}</div>}
         {selected.isToday && data?.qweatherConfigured && provider==='qweather' && (() => {
           const air=localAir(data?.extras?.air);
           const fresh=extraIsFresh(data?.extras?.air,clock,60*60000);

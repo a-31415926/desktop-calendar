@@ -43,7 +43,6 @@ export default function CalendarWeatherHero({ selected, loading, selectedDate, d
                high!=null && low!=null && '最高 '+number(high,'°')+' / 最低 '+number(low,'°')].filter(Boolean).join(' · ')
             : [low!=null?'最低 '+number(low,'°'):'',!split&&probability!=null?(data?.provider==='qweather'?'昼夜最高降水 ':'降水 ')+probabilityLabel(probability):''].filter(Boolean).join(' · ')}
         </div>
-        {rainNow?.active&&<div className="wh-rain-source">{rainNow.source}</div>}
       </div>
     </section>
   );

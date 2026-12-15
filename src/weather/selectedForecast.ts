@@ -8,7 +8,8 @@ export function selectedForecast(data:WeatherData|null,selected:string,now=Date.
   const f=data?.forecast,index=f?.daily.time.indexOf(selected)??-1;
   const available=!!f && !isPast && (isToday?!!f.current:index>=0);
   const rainNow=isToday&&available?(todayRain??currentRain(data,now)):null;
-  const code=available?(rainNow?.code??f!.daily.weather_code[index]):undefined;
+  // Today's scene comes from the local observation only; forecast/nearby signals never replace it.
+  const code=available?(isToday?(f!.current?.weather_code??(index>=0?f!.daily.weather_code[index]:undefined)):(index>=0?f!.daily.weather_code[index]:undefined)):undefined;
   return {isToday,isPast,available,index,code,rainNow,
     scene:available&&forecastFresh(data,now)&&code!=null?weatherCode(code)[1]:'neutral',
     hours:selectedHours(f??null,selected,now,24),

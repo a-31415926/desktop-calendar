@@ -13,7 +13,8 @@ export function calendarDayWeather(data:WeatherData|null,day:string,now=Date.now
   const today=day===dateKey(now);
   if(today&&!f.current)return null;
   const current=today?(rainNow??currentRain(data,now)):null;
-  const code=current?.code??f.daily.weather_code[i];
+  // Only the local observation can drive today's cell; forecast/nearby signals never rewrite it.
+  const code=today?(f.current?.weather_code??f.daily.weather_code[i]):f.daily.weather_code[i];
   const high=f.daily.temperature_2m_max[i],low=f.daily.temperature_2m_min[i];
   if(!Number.isFinite(code)||weatherCode(code)[0]==='暂无数据'||high==null||low==null||!Number.isFinite(high)||!Number.isFinite(low))return null;
   return {code,high,low,label:current?.label??weatherCode(code)[0],probability:f.daily.precipitation_probability_max[i]};
