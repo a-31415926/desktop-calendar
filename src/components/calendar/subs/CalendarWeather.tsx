@@ -1,3 +1,4 @@
+import {fitWeatherPanel} from './weatherFit.ts';
 import { Dropdown } from 'antd';
 import {useCalendarViewContext} from '../../../hooks/calender/CalendarViewContext.tsx';
 import {useCalendarAppearance} from '../../../hooks/calender/useCalendarAppearance.ts';
@@ -100,7 +101,8 @@ interface CalendarWeatherProps {
 }
 export default function CalendarWeather({ selectedDate, selected, data, setData, clock, setClock }: CalendarWeatherProps) {
   const {headerProps:{theme}}=useCalendarViewContext();
-  const {motion}=useCalendarAppearance();
+  const {motion,text,size}=useCalendarAppearance();
+  const panel = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLElement | null>(null);
   const forecastStrip=useRef<HTMLDivElement|null>(null);
   const [hourStart,setHourStart]=useState(0);
@@ -283,6 +285,20 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
   /** 琥珀强调只留给强降水（雷暴/大雨以上）或官方预警；普通实况小雨走冷雨蓝。 */
   const rainAmber = rainBlock?.tone === 'observed' && (severeRain(rainNow) || attention?.kind === 'official');
 
+  useLayoutEffect(()=>{
+    const el=panel.current;
+    if(!el)return;
+    const fit=()=>fitWeatherPanel(el);
+    fit();
+    const observer=new ResizeObserver(fit);
+    observer.observe(el);
+    document.fonts.addEventListener('loadingdone',fit);
+    return ()=>{
+      observer.disconnect();
+      document.fonts.removeEventListener('loadingdone',fit);
+    };
+  },[selectedKey,showDateCard,data,text,size,hourStart,issue,clock,collapsed,busy]);
+
   const placePicker = (
     <div className="cw-actions">
       <Dropdown
@@ -324,7 +340,7 @@ export default function CalendarWeather({ selectedDate, selected, data, setData,
           source={source} retry={retry} disabled={busy||saving||!config}/>
       ) : <>
       <CalendarWeatherHero selected={view} loading={busy&&!data} selectedDate={selectedDate} data={data} error={issue || ''} stale={stale} failureTitle={failure.mode==='empty'?failureInfo.title:undefined} actions={placePicker}/>
-      <div className="cw-glance" data-failure={failure.mode==='cached'?'cached':undefined} data-busy-layout={!!(showAttention||(dataIssues.length&&view.isToday))||undefined} data-daily-only={!view.isToday&&view.available&&!hours.length||undefined}>
+      <div ref={panel} className="cw-glance" data-failure={failure.mode==='cached'?'cached':undefined} data-daily-only={!view.isToday&&view.available&&!hours.length||undefined}>
         {failure.mode==='cached' && (
           <div className="cw-failure-bar" role="status">
             <span className="cw-failure-bar-text">更新失败，当前显示 {timeLabel(failure.at ?? 0)} 的数据</span>

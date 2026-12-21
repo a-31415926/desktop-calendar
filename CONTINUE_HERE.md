@@ -1,3 +1,11 @@
+# 桌面日历 V14.38
+
+[当前分支](https://github.com/a-31415926/desktop-calendar/tree/feature/weather-fit-v14-38) · [安装说明](INSTALL-V14.38.md)
+
+沿用 V14.37。天气栏由 weatherFit.ts 按实际可用高度选择布局，calendarGlass.css 分配剩余空间。验证单条低温提醒、正常天气、多条提醒、缓存失败、深色大字和切换日期。不变更数据源与窗口行为。
+
+---
+
 # 桌面日历 V14.37
 
 当前开发分支 [feature/smooth-v14-37](https://github.com/a-31415926/desktop-calendar/tree/feature/smooth-v14-37)。[安装说明](INSTALL-V14.37.md) · [Windows 下载](https://github.com/a-31415926/desktop-calendar/releases/download/v14.37/DesktopCalendar-V14.37-Setup-x64.exe)

@@ -46,10 +46,6 @@
   & .calendar-wide-columns .calendar-wide-weather .cw-glance:not([data-busy-layout],[data-reference],[data-failure]) {gap:14px}
   & .calendar-wide-weather .cw-glance[data-failure=cached] {gap:3px}
   & .calendar-wide-weather .cw-glance[data-failure=cached] .cw-glance-alert-official {opacity:1}
-  & .calendar-wide-weather .cw-glance[data-failure=cached] .cw-sun-times {display:none}
-  & .calendar-wide-weather .cw-glance[data-busy-layout] .cw-glance-forecast {padding:5px 3px!important}
-  & .calendar-wide-weather .cw-glance[data-busy-layout] .cw-glance-hour .cw-icon {height:22px;flex-basis:22px}
-  & .calendar-wide-weather .cw-glance[data-busy-layout] .cw-glance-hour {gap:1px!important}
   & .calendar-wide-calendar {
     isolation:isolate;
     position:relative;
@@ -281,15 +277,33 @@
   & .cw-glance:not([data-daily-only]) {gap:8px!important}
   & .cw-glance:not([data-daily-only]) .cw-glance-forecast {padding:9px 4px!important;gap:6px!important}
   & .cw-glance:not([data-daily-only]) .cw-glance-hour {gap:4px!important}
-  & .cw-glance:is([data-busy-layout],[data-failure]) {
+  & .cw-glance:is([data-fit=compact],[data-fit=minimal]) {
     gap:4px!important;
     & .cw-metrics {row-gap:2px;padding:4px 6px!important}
     & .cw-wind-guide {padding-top:3px}
-    & .cw-uv-guide {display:none}
     & .cw-glance-forecast {padding:4px 3px!important;gap:2px!important}
     & .cw-glance-hour {gap:1px!important}
   }
-  & .cw-glance[data-failure=cached] .cw-glance-forecast .cw-curve {display:none}
+  & .cw-glance[data-fit=minimal] :is(.cw-uv-guide,.cw-curve,.cw-sun-times) {display:none}
+  & .cw-glance:is([data-fit=compact],[data-fit=minimal]) .cw-glance-hour .cw-icon {
+    flex-basis:23px;height:23px;
+  }
+  & .cw-glance[data-fit=roomy] {
+    gap:13px!important;
+    & .cw-metrics {row-gap:7px;padding:11px 8px!important}
+    & .cw-glance-forecast {padding:12px 4px!important;gap:9px!important}
+    & .cw-glance-hour .cw-icon {width:36px;height:36px;flex-basis:36px}
+    & .cw-glance-hour strong {font-size:calc(17px * var(--reading))}
+    & .cw-sun-times {padding:7px}
+  }
+  /* Let available space grow the hour rows without clipping their natural height. */
+  & .cw-glance[data-fit] {
+    & .cw-glance-forecast {flex:1 0 auto!important}
+    & .cw-glance-hours {flex:1 0 auto!important;align-items:stretch!important}
+    & .cw-glance-hour {justify-content:space-evenly!important}
+    & .cw-glance-bottom {margin-top:0}
+    &:not(:has(.cw-glance-forecast)) {justify-content:space-between}
+  }
 }
 
 /* Hold the nav geometry still when the selection leaves today. */
